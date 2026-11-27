@@ -1,6 +1,6 @@
 /* Kakitori service worker: makes the app work offline.
    Bump VER together with VER in index.html on every release. */
-const VER = '1.3.5';
+const VER = '1.5.1';
 const CACHE = 'kakitori-v' + VER;
 const abs = (p) => new URL(p, self.registration.scope).href;
 const INDEX = abs('index.html');
@@ -8,7 +8,7 @@ const CORE = [INDEX, abs('manifest.webmanifest')];   // must exist, or install f
 const OPTIONAL = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'].map(abs);   // skipped if missing
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 // Must match the stylesheet link in index.html exactly.
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap';
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap';
 const FONT_SUBSETS = ['latin', 'latin-ext'];   // saved at install; Japanese glyph files are saved as they are used
 
 // Saves the Google Fonts stylesheet and its Latin font files so the first offline launch looks right.
