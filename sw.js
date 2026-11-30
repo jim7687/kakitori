@@ -1,6 +1,6 @@
 /* Kakitori service worker: makes the app work offline.
    Bump VER together with VER in index.html on every release. */
-const VER = '1.5.1';
+const VER = '1.8.1';
 const CACHE = 'kakitori-v' + VER;
 const abs = (p) => new URL(p, self.registration.scope).href;
 const INDEX = abs('index.html');
