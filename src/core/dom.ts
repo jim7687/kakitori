@@ -87,13 +87,14 @@ export function mixed(text: string): Child[] {
 
 /**
  * The parts of a one-line summary ("ニチ、ジツ · N5 · 4 strokes"), with a dot between those that are there.
- * A part given as text stays on one line, so a count is never parted from its unit.
+ * A part given as text stays on one line, so a count is never parted from its unit. Where the summary runs
+ * over a line, the dot stays at the end of the line before; it never starts a line.
  */
 export function dotted(...parts: (Child | false | null | undefined)[]): Child[] {
   const out: Child[] = [];
   for (const part of parts) {
     if (part === false || part === null || part === undefined || part === '') continue;
-    if (out.length) out.push(' · ');
+    if (out.length) out.push('\u00a0· ');
     out.push(typeof part === 'string' ? h('span', { class: 'nw' }, part) : part);
   }
   return out;

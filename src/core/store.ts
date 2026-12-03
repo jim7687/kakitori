@@ -109,6 +109,7 @@ function repairConfig(x: unknown): Config {
   if (cfg.pickTab !== undefined && cfg.pickTab !== 'mine' && cfg.pickTab !== 'jlpt') delete cfg.pickTab;
   if (cfg.fs !== undefined) cfg.fs = Math.min(3, Math.max(-1, Math.round(num(cfg.fs))));
   if (cfg.haptics !== undefined && typeof cfg.haptics !== 'boolean') delete cfg.haptics;
+  if (cfg.supporter !== undefined && typeof cfg.supporter !== 'boolean') delete cfg.supporter;
   return cfg;
 }
 
@@ -145,7 +146,7 @@ export function repairState(raw: unknown): AppState {
 
   const sup = state.sup as unknown;
   if (isObj(sup) && typeof sup.n === 'number' && typeof sup.t === 'number') {
-    state.sup = sup as { n: number; t: number };
+    state.sup = { n: Math.max(0, sup.n), t: Math.min(15, Math.max(1, sup.t)), ...(sup.w ? { w: 1 as const } : {}) };
   } else delete state.sup;
 
   if (typeof state.last !== 'string') delete state.last;

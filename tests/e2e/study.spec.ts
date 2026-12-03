@@ -511,3 +511,49 @@ test.describe('pointer input', () => {
     await expect(inked(page)).toHaveCount(2);
   });
 });
+
+test('someone new is asked for support after the first whole set; saying "I already support" makes it rare', async ({
+  page,
+  site,
+}) => {
+  // No counter yet: a first visit.
+  const state = emptyState();
+  delete state.sup;
+  await seed(page, state);
+  await openApp(page, site, '/kana/kana-h-0');
+  await page.getByRole('button', { name: 'Write 5 kana' }).click();
+  for (let i = 0; i < 5; i++) {
+    await writeCharacter(page);
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
+  const sheet = page.getByRole('dialog', { name: 'Enjoying Kakitori?' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Support Kakitori' })).toHaveAttribute(
+    'href',
+    'https://ko-fi.com/jim7687',
+  );
+  await sheet.getByRole('button', { name: 'I already support Kakitori' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('#toasts')).toContainText('Thank you!');
+  const after = await storedState(page);
+  expect(after.cfg.supporter).toBe(true);
+  expect(after.sup.t).toBeGreaterThanOrEqual(10);
+  expect(after.sup.t).toBeLessThanOrEqual(15);
+
+  // The switch in Settings says the same, and can take it back.
+  await visit(page, '/settings/about');
+  const box = page.getByRole('checkbox', { name: /I support Kakitori/ });
+  await expect(box).toBeChecked();
+  await page.locator('label.check').filter({ hasText: 'I support Kakitori' }).click();
+  expect((await storedState(page)).cfg.supporter).toBe(false);
+  expect((await storedState(page)).sup.t).toBeLessThanOrEqual(5);
+});
+
+test('the link from the Ko-fi thank-you message marks a supporter', async ({ page, site }) => {
+  await seed(page, emptyState());
+  await openApp(page, site, '/thanks');
+  await expect(page.getByRole('heading', { name: 'Thank you!' })).toBeVisible();
+  expect((await storedState(page)).cfg.supporter).toBe(true);
+  await page.getByRole('link', { name: 'Back to studying' }).click();
+  await expect(page.locator('.greet-title')).toBeVisible();
+});

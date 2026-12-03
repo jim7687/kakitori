@@ -5,7 +5,6 @@ import type { Screen } from '../app/screen';
 import { supportNote } from '../app/shell';
 import { h, ja, plural, svg } from '../core/dom';
 import { icon } from '../core/icons';
-import { isIOS, isStandalone } from '../core/platform';
 import { S } from '../core/store';
 import { dateKey, dayNumber } from '../core/time';
 import { isKanji } from '../data/kanji';
@@ -13,8 +12,8 @@ import { findSet, lastSet, REVIEW_ID } from '../data/sets';
 import { reviewSummary } from '../domain/srs';
 import { currentStreak, DAILY_GOAL, daily, streakDoneToday } from '../domain/streak';
 import { button, linkButton, note, progressBar, row, rows, storageWarning, textLink, tile } from '../ui/kit';
+import { installCard } from './install';
 import { newSetForm, sampleSetButton, setRow } from './sets-common';
-import { iosInstallSheet } from './settings';
 
 const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -115,58 +114,6 @@ function nextBlock(): HTMLElement {
   }
   const heading = session && findSet(session.id) ? 'Continue studying' : 'Pick up where you left off';
   return h('section', { class: 'sec' }, h('h2', {}, heading), h('div', { class: 'card next' }, entries));
-}
-
-/** Small facts about this device that are not progress; kept apart from the state shared with 1.x. */
-const UI_KEY = 'kk2.ui';
-
-function uiFlag(name: string): boolean {
-  try {
-    return !!JSON.parse(localStorage.getItem(UI_KEY) ?? '{}')[name];
-  } catch {
-    return false;
-  }
-}
-
-function setUiFlag(name: string): void {
-  try {
-    const flags = JSON.parse(localStorage.getItem(UI_KEY) ?? '{}');
-    flags[name] = 1;
-    localStorage.setItem(UI_KEY, JSON.stringify(flags));
-  } catch {
-    // Nothing is lost if this cannot be stored: the note comes back next time.
-  }
-}
-
-/**
- * On an iPhone or iPad, in the browser, with progress worth keeping: Safari may remove it, the installed app
- * does not. Said once; "Not now" is remembered.
- */
-function keepSafeNote(): HTMLElement | null {
-  if (!isIOS() || isStandalone() || uiFlag('iosNote')) return null;
-  if (!S.sets.length && !Object.keys(S.stats).length) return null;
-  const el = h(
-    'div',
-    { class: 'card hintcard' },
-    h(
-      'p',
-      {},
-      'Safari can clear what a website has stored when it is not opened for seven days. Add Kakitori to the Home Screen to keep your progress.',
-    ),
-    h(
-      'div',
-      { class: 'btns' },
-      button('Show me how', { onclick: iosInstallSheet }),
-      button('Not now', {
-        variant: 'ghost',
-        onclick: () => {
-          setUiFlag('iosNote');
-          el.remove();
-        },
-      }),
-    ),
-  );
-  return el;
 }
 
 function ring(done: number): HTMLElement {
@@ -295,6 +242,7 @@ function setsBlock(): HTMLElement {
 
 export function homeScreen(): Screen {
   const el = h('div', { class: 'home' });
+  const installing = installCard();
   const render = () => {
     const now = new Date();
     el.replaceChildren(
@@ -315,7 +263,7 @@ export function homeScreen(): Screen {
         ),
       ),
       storageWarning() ?? '',
-      keepSafeNote() ?? '',
+      installing.el,
       nextBlock(),
       todayBlock(now),
       setsBlock(),
@@ -333,6 +281,7 @@ export function homeScreen(): Screen {
     title: 'Home',
     jp: 'ホーム',
     tab: 'home',
+    dispose: installing.stop,
     actions: [
       h(
         'a',

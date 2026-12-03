@@ -1,6 +1,6 @@
 {
   "name": "kakitori",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Free, ad-free Japanese kanji and kana writing practice.",
   "license": "MIT",
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node tools/build-licenses.mjs && vite build && node tools/check-precache.mjs",
+    "build": "node tools/build-licenses.mjs && vite build && node tools/finish-build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.sw.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "biome check .",
@@ -20,8 +20,10 @@
     "e2e": "playwright test",
     "data:extract": "node tools/extract-legacy.mjs",
     "data:validate": "node tools/validate-data.mjs",
+    "dict": "node tools/build-dict.mjs",
     "fonts": "node tools/build-fonts.mjs",
     "splash": "node tools/build-splash.mjs",
+    "icons": "node tools/build-icons.mjs",
     "licenses": "node tools/build-licenses.mjs",
     "fixtures": "node tools/gen-fixtures.mjs"
   },

@@ -24,6 +24,8 @@ export interface Runtime extends Session {
 export interface Env {
   now: number;
   rng: Rng;
+  /** Where the gap until the next support note is drawn from. Left out: `rng`. */
+  supportRng?: Rng;
   /** True for anything that can be studied: a kanji in the data, a kana, or a kana word. */
   isItem: (item: string) => boolean;
   isKanji: (c: string) => boolean;
@@ -182,11 +184,21 @@ export function finishSession(state: AppState, rt: Runtime, set: StudySet | unde
   else today[rt.mode === 'recall' ? 'recall' : 'trace'] += items;
   bumpStreak(state, now);
 
-  const sup = (state.sup = state.sup && state.sup.t <= 5 ? state.sup : { n: 0, t: 3 + Math.floor(env.rng() * 3) });
-  sup.n++;
+  // The note about supporting the app. Someone new sees it once, after the first whole set (that is the
+  // moment they know what the app is), then every 3 to 5 finished sessions; someone who has said that they
+  // support it, every 10 to 15.
+  const supporter = state.cfg.supporter === true;
+  const sup = (state.sup ??= { n: 0, t: supportGap(supporter, env.supportRng ?? env.rng), w: 1 });
   let support = false;
-  if (sup.n >= sup.t) {
-    state.sup = { n: 0, t: 3 + Math.floor(env.rng() * 3) };
+  if (sup.w) {
+    // One kanji looked up, or a review, is not "a whole set": the first note waits for one.
+    if (set && (!set.ro || set.jlpt || set.kana)) {
+      delete sup.w;
+      sup.n = 0;
+      support = !supporter;
+    }
+  } else if (++sup.n >= sup.t) {
+    state.sup = { n: 0, t: supportGap(supporter, env.supportRng ?? env.rng) };
     support = true;
   }
 
@@ -213,6 +225,11 @@ export function finishSession(state: AppState, rt: Runtime, set: StudySet | unde
     worst,
     support,
   };
+}
+
+/** How many finished sessions pass before the support note comes again. */
+export function supportGap(supporter: boolean, rng: Rng): number {
+  return supporter ? 10 + Math.floor(rng() * 6) : 3 + Math.floor(rng() * 3);
 }
 
 export interface StatsView {

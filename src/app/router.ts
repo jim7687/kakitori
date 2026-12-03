@@ -8,6 +8,9 @@
 // - Coming back, the screen is built again from the current data, then its scroll position and small view
 //   state are put back.
 // - Changes the user did not ask for as a step (next card, finished session) replace the entry.
+// - The five tabs are not steps either: a tab shows its first screen in place of whatever tab was there, so
+//   Back and Forward never move between tabs. Entries a tab change left ahead are dead: going forward into
+//   one comes straight back.
 import type { Direction, Route, Screen, ScreenContext, ScreenResult } from './screen';
 import { isRedirect, TABS } from './screen';
 
@@ -40,8 +43,12 @@ let modal: { close: () => void } | null = null;
 let ignorePop = 0;
 /** The address backTo() wants for the entry it is returning to, applied when the browser has gone there. */
 let landing: string | null = null;
+/** The landing is a change of tab: it is shown as one screen taking the place of another, not as a step back. */
+let landingIsTab = false;
 /** A navigation asked for while the browser was still closing a sheet's history entry. */
 let afterPop: (() => void) | null = null;
+/** The last entry Forward may reach. Entries past it belong to screens a tab change or a sheet left behind. */
+let ceiling = Number.POSITIVE_INFINITY;
 
 /** The current location: path plus query, always starting with a slash. */
 export function currentPath(): string {
@@ -143,6 +150,7 @@ export function go(path: string, options: { replace?: boolean } = {}): void {
   }
   let replace = !!options.replace;
   landing = null;
+  landingIsTab = false;
   if (modal) {
     // Leaving from inside a sheet: the sheet's own history entry becomes the new screen.
     const open = modal;
@@ -160,6 +168,7 @@ export function go(path: string, options: { replace?: boolean } = {}): void {
     idx++;
     for (const i of entries.keys()) if (i >= idx) entries.delete(i);
     history.pushState({ idx }, '', href(path));
+    ceiling = idx;
   }
   render(replace ? 'replace' : 'push');
 }
@@ -212,26 +221,30 @@ export function setLocation(path: string): void {
 
 const tabRoot = (path: string): boolean => TABS.some((t) => t.path === path);
 
-/** A tap on a tab. */
+/**
+ * A tap on a tab. Tabs are places, not steps: the tab's first screen takes the place of the first screen of
+ * whichever tab is open, and whatever was opened on top of that is left behind.
+ */
 export function goTab(path: string): void {
   const here = currentPath().split('?')[0]!;
   if (here === path) {
     presenter.setScroll(0, true);
     return;
   }
-  const home = path === '/';
-  const sameTab = shown?.screen.tab === TABS.find((t) => t.path === path)?.id;
-  // Home, or the root of the tab we are deep inside: pop back to it when it is behind us.
-  if (home || sameTab) {
+  if (!tabRoot(here)) {
+    // Deep inside a tab: back down to the entry that holds a tab's first screen, and show the new tab there.
     for (let i = idx - 1; i >= 0 && i > idx - MEMORY_SIZE; i--) {
-      if (entries.get(i)?.path.split('?')[0] === path) {
+      const entry = entries.get(i);
+      if (entry && tabRoot(entry.path.split('?')[0]!)) {
+        landing = path;
+        landingIsTab = true;
+        ceiling = i;
         history.go(i - idx);
         return;
       }
     }
   }
-  // From Home, a tab is one step forward, so Back returns Home. Between other tab roots there is no step.
-  go(path, { replace: tabRoot(here) && here !== '/' });
+  go(path, { replace: true });
 }
 
 /**
@@ -244,10 +257,13 @@ export function pushModal(close: () => void): () => void {
   history.pushState({ idx, modal: true }, '');
   const mine = { close };
   modal = mine;
+  ceiling = idx;
   return () => {
     if (modal !== mine) return;
     modal = null;
     ignorePop++;
+    // The sheet's entry stays ahead in the history, with nothing to show.
+    ceiling = idx - 1;
     history.back();
   };
 }
@@ -268,7 +284,14 @@ function onPopState(event: PopStateEvent): void {
     const open = modal;
     modal = null;
     idx = typeof state?.idx === 'number' ? state.idx : idx - 1;
+    ceiling = idx;
     open.close();
+    return;
+  }
+  if (typeof state?.idx === 'number' && state.idx > ceiling) {
+    // Forward into an entry that a tab change or a closed sheet left behind: there is nothing there.
+    ignorePop++;
+    history.go(idx - state.idx);
     return;
   }
   remember();
@@ -285,8 +308,10 @@ function onPopState(event: PopStateEvent): void {
   if (landing !== null) {
     if (landing !== currentPath()) history.replaceState({ idx }, '', href(landing));
     landing = null;
+    if (landingIsTab) direction = 'replace';
+    landingIsTab = false;
   }
-  // Forward into the entry of a sheet that is long closed: same screen, nothing to show.
+  // Forward into the entry of a sheet that was closed before a reload: same screen, nothing to show.
   if (state?.modal && shown && currentPath() === shown.path) return;
   render(direction, { instant: (event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition });
 }

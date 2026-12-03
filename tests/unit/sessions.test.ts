@@ -29,15 +29,14 @@ const legacy = fixture<{ t0: number; sessions: { name: string; seed: number; ini
   'sessions',
 );
 
-/** Makes a state comparable: 1.x left some result tuples at length 2, and `sup.t` is a random 3–5. */
+/**
+ * Makes a state comparable: 1.x left some result tuples at length 2. The counter for the support note is
+ * left out: 2.x asks at the first whole set, which 1.x did not (the cadence has tests of its own below).
+ */
 function comparable(state: AppState): unknown {
   const s = clone(state) as AppState;
   for (const stats of Object.values(s.stats)) for (const k of Object.values(stats.k)) k[2] ??= 0;
-  if (s.sup) {
-    expect(s.sup.t).toBeGreaterThanOrEqual(3);
-    expect(s.sup.t).toBeLessThanOrEqual(5);
-    s.sup.t = 0;
-  }
+  delete s.sup;
   return s;
 }
 
@@ -56,9 +55,24 @@ describe('session accounting replays Kakitori 1.8.3 step by step', () => {
     const rng = mulberry32(scenario.seed);
     let rt: Runtime | null = null;
     let summary: Summary | null = null;
+    // 1.x drew the gap of its support note from the same random numbers as its shuffles. 2.x draws it at
+    // other moments, so here it gets numbers of its own, and the draws 1.x made are made in its place: the
+    // shuffles that follow then see the numbers they saw in 1.x.
+    let shadow = scenario.initial.sup ? { ...scenario.initial.sup } : undefined;
+    const drawAsLegacy = (): void => {
+      if (!shadow || shadow.t > 5) shadow = { n: 0, t: 3 + Math.floor(rng() * 3) };
+      if (++shadow.n >= shadow.t) shadow = { n: 0, t: 3 + Math.floor(rng() * 3) };
+    };
 
     for (const step of scenario.steps) {
-      const env: Env = { now: step.now, rng, isItem: (c) => isKanji(c) || isKana(c), isKanji, save };
+      const env: Env = {
+        now: step.now,
+        rng,
+        supportRng: () => 0.5,
+        isItem: (c) => isKanji(c) || isKana(c),
+        isKanji,
+        save,
+      };
       const [op, a, b, c] = step.op;
       if (op === 'begin' || op === 'review' || op === 'lookup') {
         const set =
@@ -74,6 +88,7 @@ describe('session accounting replays Kakitori 1.8.3 step by step', () => {
         const item = rt!.queue[rt!.i]!;
         if (commitItem(S, rt!, item, a as boolean, env)) {
           summary = finishSession(S, rt!, findSet(rt!.id), env);
+          drawAsLegacy();
           rt = null;
         }
       } else if (op === 'retry') recordRetry(S, rt!, rt!.queue[rt!.i]!, env);
@@ -184,5 +199,68 @@ describe('session rules', () => {
     restoreGeneratedSets();
     expect(findSet('review')!.kanji).toEqual(['日', '本']);
     expect(findSet('lookup')).toBeUndefined();
+  });
+});
+
+describe('the note about supporting the app', () => {
+  const own = { id: 'own1', name: 'My set', kanji: ['日', '本'] };
+  /** Runs one whole session without mistakes and says whether the note is due after it. */
+  function finish(set = findSet('own1')!, rng = mulberry32(7)): boolean {
+    const env: Env = { now: 0, rng, isItem: (c) => isKanji(c) || isKana(c), isKanji, save };
+    const started = startSession(S, set, 'study', false, env);
+    if (!started.ok) throw new Error('not started');
+    for (;;) {
+      const item = started.rt.queue[started.rt.i]!;
+      if (commitItem(S, started.rt, item, false, env)) return finishSession(S, started.rt, set, env).support;
+    }
+  }
+
+  test('someone new sees it after the first whole set, then every 3 to 5 sessions', () => {
+    load({ sets: [own] });
+    expect(finish()).toBe(true);
+    const gaps: number[] = [];
+    let since = 0;
+    for (let i = 0; i < 40; i++) {
+      since++;
+      if (finish()) {
+        gaps.push(since);
+        since = 0;
+      }
+    }
+    expect(gaps.length).toBeGreaterThan(6);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(5);
+  });
+
+  test('one kanji looked up is not a whole set: the first note waits for one', () => {
+    load({ sets: [own] });
+    expect(finish(setLookupSet('日'))).toBe(false);
+    expect(finish(setLookupSet('本'))).toBe(false);
+    expect(S.sup?.w).toBe(1);
+    expect(finish()).toBe(true);
+    expect(S.sup?.w).toBeUndefined();
+  });
+
+  test('a counter that 1.x left is carried on, not started over', () => {
+    load({ sets: [own], sup: { n: 1, t: 3 } });
+    expect(finish()).toBe(false);
+    expect(finish()).toBe(true);
+  });
+
+  test('someone who supports the project is not asked at the first set, and then every 10 to 15 sessions', () => {
+    load({ sets: [own], cfg: { supporter: true } });
+    expect(finish()).toBe(false);
+    const gaps: number[] = [];
+    let since = 0;
+    for (let i = 0; i < 90; i++) {
+      since++;
+      if (finish()) {
+        gaps.push(since);
+        since = 0;
+      }
+    }
+    expect(gaps.length).toBeGreaterThan(4);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(15);
   });
 });

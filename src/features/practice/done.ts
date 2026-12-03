@@ -3,6 +3,8 @@ import { beginSession, sessionHome, setPath, summary } from '../../app/actions';
 import { backTo } from '../../app/router';
 import type { ScreenResult } from '../../app/screen';
 import { supportNote } from '../../app/shell';
+import { isSupporter, KOFI, setSupporter } from '../../app/support';
+import { toast } from '../../app/toast';
 import { h, ja, plural } from '../../core/dom';
 import { formatDuration } from '../../core/time';
 import type { StudySet } from '../../core/types';
@@ -10,30 +12,48 @@ import { findSet, itemLabel, LOOKUP_ID, nextGroup, REVIEW_ID } from '../../data/
 import { button, note, seal, section, stat, tile } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 
-const KOFI = 'https://ko-fi.com/jim7687';
-
 /** The occasional note that the app lives on support. It opens by itself, so it has no history entry. */
-function supportSheet(): void {
+export function supportSheet(): void {
+  const thanks = isSupporter();
   const sheet = openSheet({
-    title: 'Enjoying Kakitori?',
+    title: thanks ? 'Thank you for supporting Kakitori' : 'Enjoying Kakitori?',
     history: false,
     content: [
       h('p', {}, 'Kakitori is completely free and ad-free.'),
       h(
         'p',
         {},
-        'If you’ve been enjoying your experience, consider supporting the project! Your support helps keep Kakitori free and allows it to continue growing.',
+        thanks
+          ? 'Support like yours is what keeps it that way and lets it keep growing. If you would like to help again, the door is always open.'
+          : 'If you’ve been enjoying your experience, consider supporting the project! Your support helps keep Kakitori free and allows it to continue growing.',
       ),
-      h('p', {}, 'Thank you for being part of Kakitori!'),
+      thanks ? null : h('p', {}, 'Thank you for being part of Kakitori!'),
       h(
         'div',
-        { class: 'btns' },
+        { class: 'btns btns-stack' },
         h(
           'a',
-          { class: 'btn btn-primary', href: KOFI, target: '_blank', rel: 'noopener', onclick: () => sheet.close() },
-          'Support Kakitori',
+          {
+            class: 'btn btn-primary btn-big btn-block',
+            href: KOFI,
+            target: '_blank',
+            rel: 'noopener',
+            onclick: () => sheet.close(),
+          },
+          thanks ? 'Support again' : 'Support Kakitori',
         ),
-        button('Maybe later', { onclick: () => sheet.close() }),
+        button('Maybe later', { block: true, onclick: () => sheet.close() }),
+        thanks
+          ? null
+          : button('I already support Kakitori', {
+              variant: 'ghost',
+              block: true,
+              onclick: () => {
+                setSupporter(true);
+                sheet.close();
+                toast('Thank you! This note will come by much less often.');
+              },
+            }),
       ),
     ],
   });

@@ -28,10 +28,12 @@ const SCREENS = [
   '/set/jlpt-N5-1/write',
   '/learn/own1/0',
   '/learn/own1/done',
-  '/dict',
+  '/dict?t=words',
+  '/dict?t=kanji',
   '/dict?q=mizu&t=words',
   '/dict?q=n5&t=kanji',
-  '/word/100',
+  // 行く: twelve senses, with remarks, a reference and forms that are rarely used.
+  '/word/1578850',
   '/k/%E8%AA%9E',
   '/settings',
   '/settings/about',
@@ -44,8 +46,9 @@ const SCREENS = [
 /** Waits until the screen at `path` has everything it loads later (strokes, dictionary, QR code). */
 async function show(page: Page, path: string): Promise<void> {
   await visit(page, path);
-  // A search is answered a moment after the screen is up.
-  if (path.startsWith('/dict?q=')) await expect(page.locator('#dict-panel .rows li').first()).toBeVisible();
+  // A search is answered a moment after the screen is up, and so is what the dictionary suggests.
+  if (path.startsWith('/dict?')) await expect(page.locator('#dict-panel .rows li').first()).toBeVisible();
+  if (path.startsWith('/word/')) await expect(page.locator('.senses li').first()).toBeVisible();
   await expect(page.locator('.skeleton')).toHaveCount(0);
   await expect(page.locator('[role="status"]').filter({ hasText: /^Loading/ })).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
@@ -239,42 +242,45 @@ test('the page itself never scrolls: each screen scrolls inside a fixed frame', 
   expect(await page.evaluate(() => getComputedStyle(document.body).overscrollBehaviorY)).toBe('none');
 });
 
-test('Back steps out the way it does in a native app', async ({ page, site }) => {
+test('the tabs are places, not steps: Back and Forward never move between them', async ({ page, site }) => {
   await seed(page, someProgress());
   await openApp(page, site);
+  const entry = () => page.evaluate(() => [history.length, (history.state as { idx?: number } | null)?.idx]);
+  const start = await entry();
 
-  // Home → a tab → deeper: every step is one Back.
-  await tab(page, 'Kanji').click();
+  for (const name of ['Kana', 'Kanji', 'Dictionary', 'Settings', 'Home', 'Kanji']) {
+    await tab(page, name).click();
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+    // No new entry in the history: there is nothing to go back or forward to.
+    expect(await entry()).toEqual(start);
+  }
+
+  // Deeper inside a tab every step is one Back, with the list where it was left.
   await page.getByRole('tab', { name: 'JLPT levels' }).click();
   await page.getByRole('link', { name: /^N1/ }).click();
   await expect(title(page)).toContainText('JLPT N1');
-  await scroller(page).evaluate((el) => el.scrollTo(0, 700));
   const group = page.getByRole('link', { name: /N1 · 20\b/ });
   await group.scrollIntoViewIfNeeded();
   const scrolled = await scroller(page).evaluate((el) => el.scrollTop);
   await group.click();
   await expect(title(page)).toContainText('N1 · 20');
-
   await page.goBack();
   await expect(title(page)).toContainText('JLPT N1');
-  // The list is where it was left.
   await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBe(scrolled);
   await page.goForward();
   await expect(title(page)).toContainText('N1 · 20');
-  await page.goBack();
-  await page.goBack();
-  await expect(title(page)).toContainText('Kanji');
-  await expect(page.getByRole('tab', { name: 'JLPT levels' })).toHaveAttribute('aria-selected', 'true');
-  await page.goBack();
-  await expect(page.locator('.greet-title')).toBeVisible();
 
-  // From one tab to the next there is no step: Back from any of them is Home.
-  await tab(page, 'Kana').click();
+  // A tab tapped from in there leaves all of it behind: the tab's first screen stands where the first
+  // screen of the old tab stood, and Forward does not bring the left screens back.
+  const position = () => page.evaluate(() => (history.state as { idx?: number } | null)?.idx);
   await tab(page, 'Dictionary').click();
-  await tab(page, 'Settings').click();
-  await expect(title(page)).toContainText('Settings');
-  await page.goBack();
-  await expect(page.locator('.greet-title')).toBeVisible();
+  await expect(title(page)).toContainText('Dictionary');
+  expect(await position()).toBe(0);
+  // (The browser still holds the two entries ahead; going into one comes straight back.)
+  await page.goForward();
+  await expect(title(page)).toContainText('Dictionary');
+  await expect.poll(position).toBe(0);
+  await expect(tab(page, 'Dictionary')).toHaveAttribute('aria-current', 'page');
 });
 
 test('Back closes a sheet first, and leaves a session without losing it', async ({ page, site }) => {
@@ -354,7 +360,7 @@ test('installed, pinch zoom is off too', async ({ page, site }) => {
       for (const media of sheet.cssRules) {
         if (!(media instanceof CSSMediaRule) || !media.conditionText.includes('display-mode: standalone')) continue;
         for (const inner of media.cssRules) {
-          if (inner instanceof CSSStyleRule && inner.selectorText === '*') return inner.style.touchAction;
+          if (inner instanceof CSSStyleRule && inner.selectorText === 'body *') return inner.style.touchAction;
         }
       }
     }
@@ -366,19 +372,93 @@ test('installed, pinch zoom is off too', async ({ page, site }) => {
   expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
 });
 
+test('on an iPhone the system’s bars get their colour from strips along the edges, renewed with the theme', async ({
+  page,
+  site,
+}, testInfo) => {
+  await seed(page, { ...someProgress(), cfg: { ...STEP_BY_STEP, theme: 'light' } });
+  await openApp(page, site, '/settings');
+  const strips = () =>
+    page.locator('.edge-tint').evaluateAll((list) =>
+      list.map((el) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          edge: el.classList.contains('edge-tint-top') ? 'top' : 'bottom',
+          shown: style.display !== 'none',
+          fixed: style.position === 'fixed',
+          wide: box.width === window.innerWidth,
+          deep: box.height,
+          away: el.classList.contains('edge-tint-top') ? box.top : window.innerHeight - box.bottom,
+          color: style.backgroundColor,
+          touchable: style.pointerEvents !== 'none',
+        };
+      }),
+    );
+  if (testInfo.project.name !== 'iphone') {
+    // Only iOS reads the page for the colour of its bars; elsewhere the strips take no part.
+    expect((await strips()).map((s) => s.shown)).toEqual([false, false]);
+    return;
+  }
+  // What iOS 26 and later ask of the element they take the colour from: fixed along the edge, as wide as the
+  // window, and deep enough: more than 10px to be read by its background colour, at least 6px to be seen at all.
+  const light = await strips();
+  expect(light.map((s) => s.edge)).toEqual(['top', 'bottom']);
+  for (const strip of light) {
+    expect(strip).toMatchObject({ shown: true, fixed: true, wide: true, away: 0, touchable: false });
+    expect(strip.color).toBe('rgb(244, 238, 225)');
+  }
+  expect(light[0]!.deep).toBeGreaterThan(10);
+  expect(light[1]!.deep).toBeGreaterThanOrEqual(6);
+  // Nothing of the app is under them: the strips lie in the empty margins of the top bar and the tabs.
+  const covered = await page.evaluate(() => {
+    const [top, bottom] = [...document.querySelectorAll('.edge-tint')].map((el) => el.getBoundingClientRect());
+    const hits: string[] = [];
+    for (const el of document.querySelectorAll('.bar svg, .bar h1 > *, .tab svg, .tab span')) {
+      const box = el.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      if (box.top < top!.bottom || box.bottom > bottom!.top) hits.push(`${el.tagName} ${el.textContent ?? ''}`);
+    }
+    return hits;
+  });
+  expect(covered).toEqual([]);
+
+  // A change of theme: iOS keeps the element it has chosen, so the strips are new ones, in the new colour.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('.edge-tint')) el.setAttribute('data-from-start', '');
+  });
+  await page.getByRole('button', { name: 'Dark' }).click();
+  await expect.poll(async () => (await strips()).map((s) => s.color)).toEqual(['rgb(24, 21, 18)', 'rgb(24, 21, 18)']);
+  expect(await page.locator('.edge-tint[data-from-start]').count()).toBe(0);
+  expect((await strips()).map((s) => s.edge)).toEqual(['top', 'bottom']);
+  // Twice in a row, quickly: still one pair, in the colour of the theme that was chosen last.
+  await page.getByRole('button', { name: 'Light' }).click();
+  await page.getByRole('button', { name: 'Dark' }).click();
+  await page.getByRole('button', { name: 'Light' }).click();
+  await expect
+    .poll(async () => (await strips()).map((s) => s.color))
+    .toEqual(['rgb(244, 238, 225)', 'rgb(244, 238, 225)']);
+});
+
 test('the theme reaches the browser’s own bars, and the text size the whole app', async ({ page, site }) => {
   await seed(page, { ...someProgress(), cfg: { ...STEP_BY_STEP, theme: 'dark', fs: 2 } });
   await openApp(page, site, '/settings');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(24, 21, 18)');
-  const colors = await page
-    .locator('meta[name="theme-color"]')
-    .evaluateAll((list) => list.map((m) => (m as HTMLMetaElement).content));
-  expect(colors).toEqual(['#181512', '#181512']);
+  const bars = () =>
+    page.locator('meta[name="theme-color"]').evaluateAll((list) => list.map((m) => (m as HTMLMetaElement).content));
+  // A theme chosen in the app is the only one the browser is told about, whatever the system says.
+  expect(await bars()).toEqual(['#181512']);
+  expect(await page.locator('meta[name="color-scheme"]').getAttribute('content')).toBe('dark');
   await expect(page.locator('html')).toHaveCSS('font-size', '20px');
 
   await page.getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await bars()).toEqual(['#f4eee1']);
+  // "Auto" hands the choice back to the system, with a colour for each of its two looks.
+  await page.getByRole('button', { name: 'Auto' }).click();
+  expect(await bars()).toEqual(['#f4eee1', '#181512']);
+  await page.getByRole('button', { name: 'Light' }).click();
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 238, 225)');
   await page.getByRole('slider', { name: 'Text size' }).fill('0');
   await expect(page.locator('html')).toHaveCSS('font-size', '16px');
@@ -496,28 +576,206 @@ test('a first visit explains itself', async ({ page, site }) => {
   await expect(title(page)).toContainText('Vowels');
 });
 
-test('on an iPhone in the browser, Home says once how to keep the progress safe', async ({ page, site }, testInfo) => {
+test('Install on an iPhone shows the three taps, and takes the progress along', async ({ page, site }, testInfo) => {
+  test.skip(testInfo.project.name !== 'iphone', 'an iPhone browser');
   await seed(page, someProgress());
   await openApp(page, site);
-  const note = page.getByText(/Safari can clear what a website has stored/);
-  if (testInfo.project.name !== 'iphone') {
-    await expect(note).toHaveCount(0);
-    return;
-  }
-  await expect(note).toBeVisible();
-  await page.getByRole('button', { name: 'Show me how' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Add to Home Screen' });
+  const card = page.locator('.install');
+  await expect(card).toContainText('Install Kakitori');
+  await card.getByRole('button', { name: 'Install' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Install Kakitori' });
   // The installed app starts empty on iOS, so the first step is to take the progress along.
   await expect(sheet.getByRole('button', { name: 'Copy backup code' })).toBeVisible();
-  await expect(sheet.getByText('Tap Share, then “Add to Home Screen”.')).toBeVisible();
+  await expect(sheet.getByRole('img', { name: 'the Share button' })).toBeVisible();
+  await expect(sheet).toContainText('Add to Home Screen');
   await sheet.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(note).toHaveCount(0);
+  // "Not now" is remembered.
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
   await page.reload();
   await ready(page);
   await expect(page.locator('.greet-title')).toBeVisible();
-  await expect(note).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  // Settings still has it.
+  await visit(page, '/settings');
+  await page.getByRole('button', { name: /Install Kakitori/ }).click();
+  await expect(sheet).toBeVisible();
+});
+
+test('Install where the browser can do it: one tap, the browser’s own dialog', async ({ page, site, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium offers to install');
+  await seed(page, someProgress());
+  await openApp(page, site);
+  // Nothing is offered until the browser says it is ready to install.
+  await expect(page.locator('.install')).toHaveCount(0);
+  await page.evaluate(() => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {
+        document.documentElement.dataset.prompted = '';
+      },
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    window.dispatchEvent(event);
+  });
+  await page.locator('.install').getByRole('button', { name: 'Install' }).click();
+  await expect(page.locator('html[data-prompted]')).toHaveCount(1);
+  await expect(page.locator('#toasts')).toContainText('Kakitori is installed.');
+  await expect(page.locator('.install')).toHaveCount(0);
+});
+
+test('a slider is held anywhere along its length, and a finger passing over it does not move it', async ({
+  page,
+  site,
+}) => {
+  await seed(page, someProgress());
+  await openApp(page, site, '/settings');
+  const control = page.locator('.slider').first();
+  const input = page.getByRole('slider', { name: 'Text size' });
+  await control.scrollIntoViewIfNeeded();
+  const box = await control.boundingBox();
+  if (!box) throw new Error('no slider');
+  const y = box.y + box.height / 2;
+  const touch = (type: string, x: number, at = y): Promise<void> =>
+    control.evaluate(
+      (el, [kind, clientX, clientY]) => {
+        el.dispatchEvent(
+          new PointerEvent(kind as string, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 5,
+            pointerType: 'touch',
+            isPrimary: true,
+            button: 0,
+            clientX: clientX as number,
+            clientY: clientY as number,
+          }),
+        );
+      },
+      [type, x, at] as const,
+    );
+  await expect(input).toHaveValue('0');
+
+  // A tap near the far end, nowhere near the knob: the value goes there.
+  await touch('pointerdown', box.x + box.width - 6);
+  await touch('pointerup', box.x + box.width - 6);
+  await expect(input).toHaveValue('3');
+  await expect(page.locator('html')).toHaveCSS('font-size', '22.4px');
+
+  // A drag that starts on the bare track.
+  const now = await control.boundingBox();
+  if (!now) throw new Error('no slider');
+  const mid = now.y + now.height / 2;
+  await touch('pointerdown', now.x + now.width * 0.9, mid);
+  await touch('pointermove', now.x + now.width * 0.5, mid);
+  await touch('pointermove', now.x + 4, mid);
+  await touch('pointerup', now.x + 4, mid);
+  await expect(input).toHaveValue('-1');
+
+  // A finger that lands on it and moves down the page is scrolling: nothing changes.
+  const still = await control.boundingBox();
+  if (!still) throw new Error('no slider');
+  const row = still.y + still.height / 2;
+  await touch('pointerdown', still.x + still.width * 0.7, row);
+  await touch('pointermove', still.x + still.width * 0.7 + 2, row + 30);
+  await control.evaluate((el) => {
+    el.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 5, pointerType: 'touch' }));
+  });
+  await expect(input).toHaveValue('-1');
+
+  // The keyboard still drives the real control.
+  await input.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(input).toHaveValue('0');
+});
+
+test('a quick second tap is kept from the browser, so it cannot zoom, and still counts as a tap', async ({
+  page,
+  site,
+  isMobile,
+  browserName,
+}) => {
+  // (WebKit as Playwright builds it cannot make touch events by hand; the rule is the same code there.)
+  test.skip(!isMobile || browserName !== 'chromium', 'a touch screen whose touches a test can make');
+  await seed(page, someProgress());
+  await openApp(page, site, '/settings');
+  const label = page.locator('label.check').filter({ hasText: 'Repeat until perfect' });
+  await label.scrollIntoViewIfNeeded();
+  const box = await label.boundingBox();
+  if (!box) throw new Error('no checkbox');
+  const tap = (): Promise<boolean> =>
+    label.evaluate(
+      (el, [x, y]) => {
+        const touch = new Touch({ identifier: 1, target: el, clientX: x as number, clientY: y as number });
+        el.dispatchEvent(
+          new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [touch], changedTouches: [touch] }),
+        );
+        const end = new TouchEvent('touchend', {
+          bubbles: true,
+          cancelable: true,
+          touches: [],
+          changedTouches: [touch],
+        });
+        el.dispatchEvent(end);
+        return end.defaultPrevented;
+      },
+      [box.x + 40, box.y + box.height / 2] as const,
+    );
+  const checked = () => label.locator('input').isChecked();
+  expect(await checked()).toBe(false);
+  // The first tap is the browser's to answer (here nothing answers, the events are made by hand).
+  expect(await tap()).toBe(false);
+  expect(await checked()).toBe(false);
+  // The second, right after and in the same place, is what would zoom: it is taken away, and clicked for.
+  expect(await tap()).toBe(true);
+  expect(await checked()).toBe(true);
+  // Text fields keep the system's double tap (it selects a word).
+  await visit(page, '/dict');
+  const field = page.getByRole('searchbox');
+  const taken = await field.evaluate((el) => {
+    const touch = new Touch({ identifier: 2, target: el, clientX: 60, clientY: 60 });
+    const results: boolean[] = [];
+    for (let i = 0; i < 2; i++) {
+      el.dispatchEvent(
+        new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [touch], changedTouches: [touch] }),
+      );
+      const end = new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [touch] });
+      el.dispatchEvent(end);
+      results.push(end.defaultPrevented);
+    }
+    return results;
+  });
+  expect(taken).toEqual([false, false]);
+});
+
+test('after an update, what is new is shown once; someone new is not told', async ({ page, site, browser }) => {
+  // This device ran 2.0.0 before.
+  await seed(page, someProgress(), { version: '2.0.0' });
+  await openApp(page, site);
+  const sheet = page.getByRole('dialog', { name: /What’s new in/ });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.news li').first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Got it' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await page.waitForTimeout(900);
+  await expect(sheet).toHaveCount(0);
+  // The list stays in Settings.
+  await visit(page, '/settings');
+  await page.getByRole('button', { name: /What’s new/ }).click();
+  await expect(page.getByRole('dialog', { name: 'What’s new' })).toContainText('Version 2.0.0');
+
+  // A first visit: nothing to compare with.
+  const other = await browser.newContext({ ...test.info().project.use, serviceWorkers: 'block' });
+  try {
+    const fresh = await other.newPage();
+    await openApp(fresh, site);
+    await fresh.waitForTimeout(900);
+    await expect(fresh.getByRole('dialog')).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
 });
 
 test('a tablet held sideways gets the wide layout with targets for a finger', async ({ browser, site }, testInfo) => {

@@ -8,11 +8,22 @@ import { type Child, dotted, fill, h, ja, mixed, plural } from '../core/dom';
 import { icon } from '../core/icons';
 import { S, save } from '../core/store';
 import { dayNumber } from '../core/time';
-import { searchWords, WORD_PAGE, type WordSearch, warmDictionary, wordEntries, wordEntry } from '../data/dict';
+import {
+  searchWords,
+  WORD_PAGE,
+  type WordSearch,
+  warmDictionary,
+  watchDictionaryLoad,
+  wordByLink,
+  wordEntries,
+  wordsWithKanji,
+} from '../data/dict';
+import dictInfo from '../data/dict-info.json';
 import { LEVEL_OF } from '../data/jlpt';
 import { isKanji, kanji, readingLine } from '../data/kanji';
-import { addOneKanji } from '../data/sets';
-import { type DictEntry, headword, isKanaWord, posText } from '../domain/dict-search';
+import { addOneKanji, findSet, lastSet } from '../data/sets';
+import { headword, isKanaWord, type Word, type WordForm, type WordSense } from '../domain/dict-data';
+import { type Focus, type FocusReason, studyFocus } from '../domain/focus';
 import { kanjiSearch, type SearchResult } from '../domain/search';
 import { totalsFor } from '../domain/session';
 import {
@@ -35,13 +46,10 @@ import { kanjiCard } from './kanji-card';
 
 type Tab = 'words' | 'kanji';
 
-const EXAMPLES: Record<Tab, string[]> = {
-  words: ['water', 'たべる', 'taberu', '食べ物', 'to eat'],
-  kanji: ['water', 'みず', '日本語', '8 strokes', 'n4'],
-};
 const INTRO: Record<Tab, string> = {
-  words:
-    'Look up Japanese words by English meaning, kana, romaji or kanji. The dictionary holds about 33,000 common words.',
+  words: `Look up Japanese words by English meaning, kana, romaji or kanji. This is the whole of JMdict: more than ${(
+    Math.floor(dictInfo.words / 10_000) * 10_000
+  ).toLocaleString('en')} words.`,
   kanji:
     'Find single kanji by meaning, reading, JLPT level (n4) or stroke count (8 strokes). Type several kanji at once, or a whole word, to see each kanji. Separate meanings with commas.',
 };
@@ -61,21 +69,55 @@ export function kanjiRow(c: string, strokes = true): HTMLElement {
   });
 }
 
-function wordRow(index: number, e: DictEntry): HTMLElement {
-  const senses = e[2];
+function wordRow(word: Word): HTMLElement {
+  const { senses } = word;
   return h(
     'a',
-    { class: 'wrow', href: `#/word/${index}` },
-    h('span', { class: 'wrow-head' }, isKanaWord(e) ? null : ja(e[1][0] ?? '', 'small'), ja(headword(e), 'b')),
+    { class: 'wrow', href: `#/word/${word.id}` },
+    h(
+      'span',
+      { class: 'wrow-head' },
+      isKanaWord(word) ? null : ja(word.readings[0]?.text ?? '', 'small'),
+      ja(headword(word), 'b'),
+    ),
     h(
       'span',
       { class: 'wrow-gloss' },
-      senses.slice(0, 2).map((s, n) => h('span', {}, mixed((senses.length > 1 ? `${n + 1}. ` : '') + s[1]))),
-      h('small', {}, mixed([e[5] ? 'Common' : '', posText(senses[0]?.[0] ?? '')].filter(Boolean).join(' · '))),
+      senses.slice(0, 2).map((s, n) => h('span', {}, mixed((senses.length > 1 ? `${n + 1}. ` : '') + s.gloss))),
+      h(
+        'small',
+        {},
+        dotted(
+          word.common && 'Common',
+          senses[0]?.pos && h('span', {}, mixed(senses[0].pos)),
+          senses.length > 2 && `${senses.length} meanings`,
+        ),
+      ),
     ),
     h('span', { class: 'row-end' }, icon('right', 18)),
   );
 }
+
+/** Why a kanji is suggested, in the words of the row. */
+const WHY: Record<FocusReason, string> = {
+  due: 'Due for review',
+  missed: 'Missed lately',
+  ahead: 'Next in your set',
+  seen: 'Looked at lately',
+};
+
+function focusRow(focus: Focus): HTMLElement {
+  const k = kanji(focus.item);
+  return row({
+    path: `/k/${encodeURIComponent(focus.item)}`,
+    lead: tile(focus.item),
+    title: k?.meanings.slice(0, 3).join(', ') || focus.item,
+    sub: dotted(WHY[focus.why], k && readingLine(k) && ja(readingLine(k))),
+  });
+}
+
+/** The kanji this user is working on: what the dictionary offers before anything is typed. */
+const focusNow = (): Focus[] => studyFocus(S, dayNumber(), isKanji, findSet(S.session?.id) ?? lastSet());
 
 export function dictScreen(ctx: ScreenContext): Screen {
   const asked = ctx.query.get('t');
@@ -121,31 +163,42 @@ export function dictScreen(ctx: ScreenContext): Screen {
     input.setAttribute('aria-label', `Search ${tab}`);
   };
 
-  const intro = (): Child =>
-    h(
-      'div',
-      { class: 'dict-intro' },
-      note(INTRO[tab]),
-      h(
+  // Nothing typed yet: what can be looked up, and a start from this user's own studies. Someone who has
+  // not studied anything gets no suggestions; there is nothing yet that they would be about.
+  const intro = (mine: number): Child => {
+    const focus = focusNow();
+    if (!focus.length) return h('div', { class: 'dict-intro' }, note(INTRO[tab]));
+    if (tab === 'kanji') {
+      return h(
         'div',
-        { class: 'chips' },
-        EXAMPLES[tab].map((text) =>
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'chipbtn',
-              lang: /[^ -~]/.test(text) ? 'ja' : null,
-              onclick: () => {
-                input.value = text;
-                search();
-              },
-            },
-            text,
+        { class: 'dict-intro' },
+        note(INTRO[tab]),
+        section('From your studies', rows(focus.map(focusRow))),
+      );
+    }
+    const slot = h('div', { class: 'dict-suggest' });
+    wordsWithKanji(
+      focus.map((f) => f.item),
+      6,
+    ).then(
+      (words) => {
+        if (mine !== run || disposed || !words.length) return;
+        slot.replaceChildren(
+          section(
+            'Words with kanji you are studying',
+            h(
+              'ul',
+              { class: 'rows' },
+              words.map((word) => h('li', {}, wordRow(word))),
+            ),
           ),
-        ),
-      ),
+        );
+      },
+      // Without the dictionary there is nothing to suggest; the search itself says so when it is used.
+      () => {},
     );
+    return h('div', { class: 'dict-intro' }, note(INTRO[tab]), slot);
+  };
 
   const kanjiResults = (r: SearchResult | null): Child => {
     if (!r?.list.length) {
@@ -162,16 +215,14 @@ export function dictScreen(ctx: ScreenContext): Screen {
     ];
   };
 
-  function paintWords(r: WordSearch, entries: DictEntry[]): void {
+  function paintWords(r: WordSearch, entries: Word[]): void {
     if (!r.total) {
       out.replaceChildren(
         h(
           'div',
           { class: 'empty' },
           h('p', { class: 'empty-title' }, 'No words found.'),
-          note(
-            'Try another spelling, a shorter search, or an English meaning. The dictionary holds common words only.',
-          ),
+          note('Try another spelling, a shorter search, or an English meaning.'),
         ),
       );
       return;
@@ -181,7 +232,7 @@ export function dictScreen(ctx: ScreenContext): Screen {
     const list = h(
       'ul',
       { class: 'rows' },
-      entries.map((e, n) => h('li', {}, wordRow(r.list[n]!, e))),
+      entries.map((word) => h('li', {}, wordRow(word))),
     );
     const more = button('Show more', {
       onclick: async () => {
@@ -191,9 +242,7 @@ export function dictScreen(ctx: ScreenContext): Screen {
           const indices = Array.from(r.list.slice(count, count + WORD_PAGE));
           const next = await wordEntries(indices);
           if (mine !== run || disposed) return;
-          next.forEach((e, n) => {
-            if (e) list.append(h('li', {}, wordRow(indices[n]!, e)));
-          });
+          for (const word of next) if (word) list.append(h('li', {}, wordRow(word)));
           count += indices.length;
           shown = count;
           describeCount();
@@ -222,7 +271,7 @@ export function dictScreen(ctx: ScreenContext): Screen {
     params.set('t', tab);
     setLocation(`/dict?${params}`);
     if (!q.trim()) {
-      fill(out, intro());
+      fill(out, intro(mine));
       return;
     }
     if (tab === 'kanji') {
@@ -230,16 +279,26 @@ export function dictScreen(ctx: ScreenContext): Screen {
       if (restore) ctx.restoreScroll();
       return;
     }
-    // The first search loads the dictionary; say so if that takes a moment.
+    // The first search loads the dictionary; say so if that takes a moment. From the device's own copy it
+    // does not; the first time over a slow connection it does, and then how far it is says more.
+    let unwatch = (): void => {};
     const slow = window.setTimeout(() => {
-      if (mine === run && !disposed) out.replaceChildren(status('Loading the dictionary…'), skeleton(4));
+      if (mine !== run || disposed) return;
+      const share = h('span', { 'aria-hidden': 'true' });
+      out.replaceChildren(
+        h('p', { class: 'note status', role: 'status' }, 'Loading the dictionary… ', share),
+        skeleton(4),
+      );
+      unwatch = watchDictionaryLoad((part) => {
+        share.textContent = part > 0 && part < 1 ? `${Math.round(part * 100)}%` : '';
+      });
     }, 250);
     try {
       const r = await searchWords(q);
       let entries = r.first;
       if (restore && shown > entries.length && r.total > entries.length) {
         const rest = await wordEntries(Array.from(r.list.slice(entries.length, shown)));
-        entries = entries.concat(rest.filter((e): e is DictEntry => e !== null));
+        entries = entries.concat(rest.filter((word): word is Word => word !== null));
       }
       if (mine !== run || disposed) return;
       paintWords(r, entries);
@@ -252,6 +311,7 @@ export function dictScreen(ctx: ScreenContext): Screen {
       );
     } finally {
       clearTimeout(slow);
+      unwatch();
     }
   }
 
@@ -307,17 +367,47 @@ export function dictScreen(ctx: ScreenContext): Screen {
   };
 }
 
+/** "往く (rare), ゆく": other ways to write or read a word, each with what the dictionary says about it. */
+function formList(forms: WordForm[]): Child[] {
+  return forms.flatMap((form, n) => [n ? ', ' : '', ja(form.text), form.mark ? ` (${form.mark})` : '']);
+}
+
+/** Words the dictionary points to, each a search for that word. */
+function wordLinks(words: string[]): Child[] {
+  return words.flatMap((word, n) => [
+    n ? ', ' : '',
+    textLink(ja(word), `/dict?${new URLSearchParams({ q: word, t: 'words' })}`),
+  ]);
+}
+
+function senseItem(sense: WordSense, before: WordSense | undefined): HTMLElement {
+  // The part of speech is said once for a run of senses that share it, as in a printed dictionary.
+  const about = dotted(
+    sense.pos && sense.pos !== before?.pos && h('span', {}, mixed(sense.pos)),
+    sense.tags && h('span', {}, mixed(sense.tags)),
+  );
+  return h(
+    'li',
+    {},
+    about.length ? h('small', {}, about) : null,
+    h('span', {}, mixed(sense.gloss)),
+    sense.note ? h('small', { class: 'sense-note' }, mixed(sense.note)) : null,
+    sense.see.length ? h('small', { class: 'sense-note' }, 'See also ', wordLinks(sense.see)) : null,
+    sense.antonyms.length ? h('small', { class: 'sense-note' }, 'Opposite: ', wordLinks(sense.antonyms)) : null,
+  );
+}
+
 export function wordScreen(ctx: ScreenContext): ScreenResult {
-  const index = Number(ctx.params[0]);
-  if (!Number.isInteger(index) || index < 0) return { redirect: '/dict' };
+  const link = Number(ctx.params[0]);
+  if (!Number.isInteger(link) || link < 0) return { redirect: '/dict' };
   const el = h('div', { class: 'word' }, skeleton(5));
   let disposed = false;
 
-  const paint = (e: DictEntry): void => {
-    const kanaWord = isKanaWord(e);
-    const reading = e[1][0] ?? '';
-    const chars = [...new Set([...(e[0][0] ?? '')].filter(isKanji))];
-    const also = [...e[0].slice(kanaWord ? 0 : 1), ...e[1].slice(1)];
+  const paint = (word: Word): void => {
+    const kanaWord = isKanaWord(word);
+    const reading = word.readings[0]?.text ?? '';
+    const chars = [...new Set([...(word.forms[0]?.text ?? '')].filter(isKanji))];
+    const also = [...word.forms.slice(kanaWord ? 0 : 1), ...word.readings.slice(1)];
     el.replaceChildren(
       h(
         'header',
@@ -326,20 +416,18 @@ export function wordScreen(ctx: ScreenContext): ScreenResult {
           'div',
           {},
           kanaWord ? null : ja(reading, 'p', { class: 'word-kana' }),
-          ja(headword(e), 'p', { class: 'word-main' }),
-          e[5] ? note('Common word') : null,
+          ja(headword(word), 'p', { class: 'word-main' }),
+          word.common ? note('Common word') : null,
         ),
         canSpeak() ? button('Listen', { icon: 'volume', onclick: () => speak(reading) }) : null,
       ),
-      also.length ? note('Also written or read: ', ja(also.join('、'))) : '',
+      also.length ? note('Also written or read: ', formList(also)) : '',
       section(
         'Meanings',
         h(
           'ol',
           { class: 'senses' },
-          e[2].map(([pos, gloss]) =>
-            h('li', {}, pos ? h('small', {}, mixed(posText(pos))) : null, h('span', {}, mixed(gloss))),
-          ),
+          word.senses.map((sense, n) => senseItem(sense, word.senses[n - 1])),
         ),
       ),
       chars.length ? section('Kanji in this word', rows(chars.map((c) => kanjiRow(c, false)))) : '',
@@ -347,10 +435,10 @@ export function wordScreen(ctx: ScreenContext): ScreenResult {
     ctx.restoreScroll();
   };
 
-  wordEntry(index).then(
-    (e) => {
+  wordByLink(link).then(
+    (word) => {
       if (disposed) return;
-      if (e) paint(e);
+      if (word) paint(word);
       else
         el.replaceChildren(
           note('This word is not in the dictionary.'),

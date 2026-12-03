@@ -1,6 +1,10 @@
 // One-time extraction of the data that v1.8.3 carried inline in index.html.
 // Output is committed, so this only needs to run again if the legacy data changes.
 //
+// The kanji, the JLPT lists and the strokes are still the data of the app. The dictionary of 1.8.3 is kept
+// for the tests only (the app ships the whole of JMdict, tools/build-dict.mjs), and the pictures of 1.8.3
+// were replaced by a drawing (tools/build-icons.mjs).
+//
 //   node tools/extract-legacy.mjs
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,27 +52,7 @@ for (const [block, chars] of blocks) {
 const b64 = legacyScript(html, 'dict-data').trim().replace(/-/g, '+').replace(/_/g, '/');
 const dictText = inflateRawSync(Buffer.from(b64, 'base64')).toString('utf8');
 const dict = JSON.parse(dictText);
-const dictBytes = write(join(dataDir, 'dict.json'), dictText);
-
-// --- images that were data URIs
-const dataUri = (re, what) => {
-  const m = html.match(re);
-  if (!m) throw new Error(`${what} not found`);
-  return Buffer.from(m[1], 'base64');
-};
-writeFileSync(
-  join(ROOT, 'public/favicon.png'),
-  dataUri(/<link rel="icon"[^>]*href="data:image\/png;base64,([^"]+)"/, 'favicon'),
-);
-writeFileSync(
-  join(ROOT, 'public/apple-touch-icon.png'),
-  dataUri(/<link rel="apple-touch-icon"[^>]*href="data:image\/png;base64,([^"]+)"/, 'apple-touch-icon'),
-);
-mkdirSync(join(ROOT, 'src/assets/img'), { recursive: true });
-writeFileSync(
-  join(ROOT, 'src/assets/img/mark.png'),
-  dataUri(/\.logo:before\{[^}]*url\(data:image\/png;base64,([^)]+)\)/, 'logo mark'),
-);
+const dictBytes = write(join(ROOT, 'tests/fixtures/legacy/dict.json'), dictText);
 
 const paths = Object.values(sk).reduce((n, p) => n + p.length, 0);
 console.log(
@@ -78,6 +62,6 @@ console.log(
       .map(([l, s]) => `${l} ${[...s].length}`)
       .join(', ')}`,
     `strokes    ${Object.keys(sk).length} characters, ${paths} paths, ${blocks.size} files, ${strokeBytes} bytes`,
-    `dictionary ${dict.length} entries, ${dictBytes} bytes`,
+    `dictionary ${dict.length} entries, ${dictBytes} bytes (for the tests)`,
   ].join('\n'),
 );

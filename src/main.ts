@@ -1,11 +1,13 @@
 // Start-up: the stored state, the kanji data, then the shell and the first screen.
 import './styles/main.css';
 import { errorScreen } from './app/errors';
+import { tameGestures } from './app/gestures';
 import { startPwa } from './app/pwa';
 import { refresh, startRouter } from './app/router';
 import { ROUTES } from './app/routes';
 import { mountShell } from './app/shell';
 import { applyTheme } from './app/theme';
+import { announceRelease } from './app/whats-new';
 import { initStore, reloadState, STORAGE_KEY } from './core/store';
 import { loadKanji } from './data/kanji';
 import { restoreGeneratedSets } from './data/sets';
@@ -18,7 +20,15 @@ declare global {
 }
 
 async function boot(): Promise<void> {
+  tameGestures();
   startPwa();
+  // Progress on the device before this start means someone who was here before (see announceRelease).
+  let returning = false;
+  try {
+    returning = localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    // Storage is blocked: nobody is "returning".
+  }
   initStore();
   applyTheme();
   // Ask the browser not to evict the data under storage pressure. It may say no; nothing depends on it.
@@ -34,6 +44,7 @@ async function boot(): Promise<void> {
   // A slow start may have brought the fail-safe panel up; the app is here now.
   document.getElementById('failsafe')?.setAttribute('hidden', '');
   root.hidden = false;
+  announceRelease(returning);
 
   // Another tab (or an installed copy of 1.x) saved: show what is stored now.
   addEventListener('storage', (event) => {

@@ -1,6 +1,9 @@
 // What every end-to-end test starts from: a server with the built app, and a few ways to drive the app.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
-import { BUILDS } from './paths';
+import { BUILDS, ROOT } from './paths';
 import { type Site, startSite } from './server';
 
 export const test = base.extend<{ site: Site }>({
@@ -31,16 +34,30 @@ export async function visit(page: Page, path: string): Promise<void> {
   }, path);
 }
 
+/** The version being tested, as the app knows it. */
+export const VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+
 /**
  * Stores progress before the app starts, in the shape Kakitori 1.x wrote it. It is written once per browser
  * context, so reloads keep whatever the app has saved since.
+ *
+ * `device` holds the facts the app keeps about this device apart from the progress. By default it says that
+ * this version has run here before, so that "What's new" does not open over every test.
  */
-export async function seed(page: Page, state: unknown): Promise<void> {
-  await page.context().addInitScript((json) => {
-    if (localStorage.getItem('e2e.seeded')) return;
-    localStorage.setItem('e2e.seeded', '1');
-    localStorage.setItem('kakitori', json);
-  }, JSON.stringify(state));
+export async function seed(
+  page: Page,
+  state: unknown,
+  device: Record<string, unknown> | null = { version: VERSION },
+): Promise<void> {
+  await page.context().addInitScript(
+    ([json, facts]) => {
+      if (localStorage.getItem('e2e.seeded')) return;
+      localStorage.setItem('e2e.seeded', '1');
+      localStorage.setItem('kakitori', json as string);
+      if (facts) localStorage.setItem('kk2.ui', facts);
+    },
+    [JSON.stringify(state), device ? JSON.stringify(device) : null] as const,
+  );
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: whatever the app stored, read by tests that know what to expect.

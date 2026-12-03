@@ -2,25 +2,41 @@
 import {
   applyUpdate,
   checkForUpdate,
+  downloadProgress,
   installState,
   type OfflineState,
   offlineState,
   onPwaChange,
-  promptInstall,
   retryOffline,
-  updateReady,
+  updatePhase,
 } from '../app/pwa';
 import type { Screen, ScreenContext } from '../app/screen';
 import { supportNote } from '../app/shell';
+import { isSupporter, KOFI, setSupporter } from '../app/support';
 import { applyTheme } from '../app/theme';
-import { toast } from '../app/toast';
+import { RELEASES, showWhatsNew } from '../app/whats-new';
 import { type Child, fill, h, ja } from '../core/dom';
 import { type IconName, icon } from '../core/icons';
 import { canVibrate, isIOS, isStandalone } from '../core/platform';
 import { recovered, recoveredData, S, save } from '../core/store';
-import { button, checkbox, externalLink, note, row, rows, section, segmented, status, storageWarning } from '../ui/kit';
-import { openSheet } from '../ui/sheet';
-import { copyBackupCode, downloadText } from './backup';
+import dictInfo from '../data/dict-info.json';
+import {
+  button,
+  checkbox,
+  externalLink,
+  linkButton,
+  note,
+  row,
+  rows,
+  seal,
+  section,
+  segmented,
+  slider,
+  status,
+  storageWarning,
+} from '../ui/kit';
+import { downloadText } from './backup';
+import { install } from './install';
 import { writingSettings } from './writing-settings';
 
 const TEXT_SIZES = ['Small', 'Default', 'Large', 'Larger', 'Largest'];
@@ -37,26 +53,22 @@ function infoRow(name: IconName, title: Child, sub: Child, end?: Child): HTMLEle
 }
 
 function textSize(): HTMLElement {
-  const current = (): number => S.cfg.fs ?? 0;
-  const label = h('b', {}, TEXT_SIZES[current() + 1]);
-  // min, max and step come before value: a range input rounds its value to the step it has at that moment.
-  const range = h('input', {
-    type: 'range',
-    class: 'range',
+  const name = (step: number): string => TEXT_SIZES[step + 1] ?? '';
+  const label = h('b', {}, name(S.cfg.fs ?? 0));
+  const control = slider({
+    label: 'Text size',
     min: -1,
     max: 3,
     step: 1,
-    value: String(current()),
-    'aria-label': 'Text size',
-    oninput: () => {
-      S.cfg.fs = Number(range.value);
+    value: S.cfg.fs ?? 0,
+    text: name,
+    oninput: (step) => {
+      S.cfg.fs = step;
       save();
       applyTheme();
-      label.textContent = TEXT_SIZES[current() + 1] ?? '';
-      range.setAttribute('aria-valuetext', label.textContent);
+      label.textContent = name(step);
     },
   });
-  range.setAttribute('aria-valuetext', TEXT_SIZES[current() + 1] ?? '');
   return h(
     'div',
     { class: 'field' },
@@ -65,55 +77,10 @@ function textSize(): HTMLElement {
       'div',
       { class: 'sizer' },
       h('span', { class: 'sizer-small', 'aria-hidden': 'true' }, 'A'),
-      range,
+      control.el,
       h('span', { class: 'sizer-large', 'aria-hidden': 'true' }, 'A'),
     ),
   );
-}
-
-/** How to install on an iPhone or iPad, where the installed app starts without the data kept in Safari. */
-export function iosInstallSheet(): void {
-  const message = status();
-  openSheet({
-    title: 'Add to Home Screen',
-    content: [
-      h(
-        'ol',
-        { class: 'howto' },
-        h(
-          'li',
-          {},
-          h('b', {}, 'Copy your backup code.'),
-          ' On iPhone and iPad the installed app keeps its own data and starts empty.',
-          h(
-            'div',
-            { class: 'btns' },
-            button('Copy backup code', {
-              icon: 'copy',
-              onclick: async () => {
-                message.textContent = (await copyBackupCode())
-                  ? 'Code copied.'
-                  : 'The code could not be copied here. Use Backup and transfer in Settings.';
-              },
-            }),
-          ),
-          message,
-        ),
-        h(
-          'li',
-          {},
-          h('b', {}, 'Tap Share, then “Add to Home Screen”.'),
-          ' The Share button is in the browser’s toolbar.',
-        ),
-        h(
-          'li',
-          {},
-          h('b', {}, 'Open Kakitori from the Home Screen.'),
-          ' Go to Settings, Backup and transfer, Paste a code, and paste.',
-        ),
-      ),
-    ],
-  });
 }
 
 const OFFLINE: Record<OfflineState, { title: string; sub: string }> = {
@@ -134,70 +101,87 @@ function appSection(): { el: HTMLElement; stop: () => void } {
     const result = await checkForUpdate();
     message.textContent =
       result === 'found'
-        ? 'A new version is on its way. You will be asked to reload when it is ready.'
+        ? 'A new version is downloading. You will be asked to restart when it is ready.'
         : result === 'current'
           ? 'You have the latest version.'
           : result === 'offline'
             ? 'You are offline. Try again when you are connected.'
             : 'Updates arrive when you reload the page.';
   };
+  const lead = (name: IconName): HTMLElement => h('span', { class: 'row-icon' }, icon(name, 22));
   const paint = (): void => {
     const offline = offlineState();
-    const install = installState();
+    const state = installState();
+    const phase = updatePhase();
+    const progress = downloadProgress();
+    const share = progress ? Math.round((100 * progress.done) / progress.total) : null;
     fill(
       list,
       rows(
         offline === 'failed'
           ? row({
               onclick: () => void retryOffline(),
-              lead: h('span', { class: 'row-icon' }, icon('download', 22)),
+              lead: lead('download'),
               title: OFFLINE.failed.title,
               sub: OFFLINE.failed.sub,
               end: null,
             })
-          : infoRow(offline === 'ready' ? 'offline' : 'download', OFFLINE[offline].title, OFFLINE[offline].sub),
-        install === 'prompt'
-          ? row({
-              onclick: async () => {
-                if (await promptInstall()) toast('Kakitori is installed.');
-              },
-              lead: h('span', { class: 'row-icon' }, icon('plus', 22)),
+          : infoRow(
+              offline === 'ready' ? 'offline' : 'download',
+              OFFLINE[offline].title,
+              // The first download says how far it is.
+              offline === 'pending' && share !== null
+                ? `${share}% saved. ${OFFLINE.pending.sub}`
+                : OFFLINE[offline].sub,
+            ),
+        state === 'installed'
+          ? null
+          : row({
+              onclick: () => void install(),
+              lead: lead('download'),
               title: 'Install Kakitori',
-              sub: 'Open it from your home screen like any other app.',
-            })
-          : install === 'ios'
-            ? row({
-                onclick: iosInstallSheet,
-                lead: h('span', { class: 'row-icon' }, icon('plus', 22)),
-                title: 'Add to Home Screen',
-                sub: 'Open Kakitori like any other app, full screen.',
-              })
-            : install === 'manual'
-              ? infoRow(
-                  'plus',
-                  'Install Kakitori',
-                  'Use your browser’s “Install” or “Add to Home Screen” command, where it has one.',
-                )
-              : null,
-        updateReady()
+              sub:
+                state === 'prompt'
+                  ? 'Open it from your home screen like any other app.'
+                  : state === 'ios'
+                    ? 'Three taps from the Share menu; this shows which.'
+                    : state === 'embedded'
+                      ? 'Not possible in this in-app browser; this shows what to do.'
+                      : 'Where to find it in this browser.',
+              end: h('span', { class: 'row-action', 'aria-hidden': 'true' }, 'Install'),
+            }),
+        phase === 'ready' || phase === 'applying'
           ? row({
               onclick: applyUpdate,
-              lead: h('span', { class: 'row-icon' }, icon('refresh', 22)),
-              title: 'Reload to update',
+              lead: lead('refresh'),
+              title: 'Restart to update',
               sub: 'A new version of Kakitori is ready.',
             })
-          : offline === 'unsupported'
-            ? null
-            : row({
-                onclick: check,
-                lead: h('span', { class: 'row-icon' }, icon('refresh', 22)),
-                title: 'Check for updates',
-                sub: `Kakitori ${__APP_VERSION__}`,
-                end: null,
-              }),
+          : phase === 'downloading'
+            ? infoRow(
+                'download',
+                'Downloading a new version',
+                share === null ? 'You will be asked to restart when it is ready.' : `${share}% so far.`,
+              )
+            : offline === 'unsupported'
+              ? null
+              : row({
+                  onclick: check,
+                  lead: lead('refresh'),
+                  title: 'Check for updates',
+                  sub: `Kakitori ${__APP_VERSION__}`,
+                  end: null,
+                }),
+        row({
+          onclick: () => showWhatsNew(RELEASES),
+          lead: lead('list'),
+          title: 'What’s new',
+          sub: 'What changed in each version.',
+          end: null,
+        }),
         row({
           path: '/settings/about',
-          lead: h('span', { class: 'row-icon' }, icon('info', 22)),
+          lead: lead('info'),
           title: 'About and credits',
           sub: 'The open data and software Kakitori is built on.',
         }),
@@ -318,7 +302,17 @@ const CREDITS: [name: string, url: string, what: string, via?: [name: string, ur
   [
     'JMdict',
     'https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project',
-    'the dictionary and the example words (CC BY-SA 4.0)',
+    `the dictionary: all of it, as it was on ${new Date(`${dictInfo.date}T00:00:00Z`).toLocaleDateString('en', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })} (CC BY-SA 4.0)`,
+  ],
+  [
+    'JMdict',
+    'https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project',
+    'the example words of each kanji (CC BY-SA 4.0)',
     ['jmdict-simplified', 'https://github.com/scriptin/jmdict-simplified'],
   ],
   [
@@ -327,7 +321,11 @@ const CREDITS: [name: string, url: string, what: string, via?: [name: string, ur
     'JLPT level groupings (CC BY)',
     ['kanji-data', 'https://github.com/davidluzgouveia/kanji-data'],
   ],
-  ['wordfreq', 'https://github.com/rspeer/wordfreq', 'word frequencies used to rank readings and example words'],
+  [
+    'wordfreq',
+    'https://github.com/rspeer/wordfreq',
+    'word frequencies used to rank readings, example words and the most common words of the dictionary',
+  ],
   ['jsQR', 'https://github.com/cozmo/jsQR', 'reading QR codes (Apache-2.0)'],
   ['qrcode-generator', 'https://github.com/kazuhikoarase/qrcode-generator', 'making QR codes (MIT)'],
   [
@@ -367,9 +365,19 @@ export function aboutScreen(): Screen {
         ),
         h(
           'a',
-          { class: 'btn', href: 'https://ko-fi.com/jim7687', target: '_blank', rel: 'noopener' },
+          { class: 'btn', href: KOFI, target: '_blank', rel: 'noopener' },
           'Support Kakitori',
           icon('external', 16),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'checks' },
+        checkbox(
+          'I support Kakitori',
+          isSupporter(),
+          (checked) => setSupporter(checked),
+          'Thank you. The note asking for support then comes by much less often.',
         ),
       ),
       section(
@@ -429,5 +437,35 @@ export function licencesScreen(ctx: ScreenContext): Screen {
     dispose: () => {
       gone = true;
     },
+  };
+}
+
+/**
+ * Where the link in the Ko-fi thank-you message leads (…/#/thanks): it marks this device as a supporter's
+ * and says thank you. Nothing is checked; it only makes the support note rarer.
+ */
+export function thanksScreen(): Screen {
+  setSupporter(true);
+  return {
+    el: h(
+      'div',
+      { class: 'stackv thanks' },
+      h('div', { class: 'done-head' }, seal(), h('h2', { class: 'lead' }, 'Thank you!')),
+      h(
+        'p',
+        {},
+        'Your support keeps Kakitori free and without ads for everyone who is learning to write. The note asking for support will come by much less often from now on.',
+      ),
+      note('You can change this under Settings, About and credits.'),
+      h(
+        'div',
+        { class: 'btns btns-stack' },
+        linkButton('Back to studying', '/', { variant: 'primary', big: true, block: true }),
+      ),
+    ),
+    title: 'Thank you',
+    jp: 'ありがとう',
+    tab: 'settings',
+    up: '/',
   };
 }

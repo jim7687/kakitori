@@ -11,6 +11,7 @@
       "**",
       "!src/assets/data",
       "!src/data/jlpt-lists.json",
+      "!src/data/dict-info.json",
       "!tests/fixtures",
       "!.impeccable",
       "!tests/e2e/legacy-site",

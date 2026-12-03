@@ -7,11 +7,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
+import { readDict } from './dict-file.mjs';
 import { legacyFile, legacyScript } from './legacy-source.mjs';
 import { ROOT } from './root.mjs';
 
-/** What the data holds today. A deliberate change of the data changes these numbers too. */
-const EXPECTED = { kanji: 6413, jlpt: 2222, strokeFiles: 88, strokeChars: 6581, strokePaths: 79479, words: 33501 };
+/**
+ * What the data holds today. A deliberate change of the data changes these numbers too (the dictionary
+ * grows by a few entries with every new JMdict).
+ */
+const EXPECTED = { kanji: 6413, jlpt: 2222, strokeFiles: 88, strokeChars: 6581, strokePaths: 79479, words: 219368 };
+/** The words Kakitori 1.x carried. They keep their places at the head of the dictionary. */
+const WORDS_OF_1X = 33501;
 
 const problems = [];
 const fail = (message) => {
@@ -81,15 +87,51 @@ for (const [from, to] of [
   }
 }
 
-// --- dict.json: [written forms, readings, [[part of speech, meaning]…], frequency, flags, common]
-const words = read('src/assets/data/dict.json');
-words.forEach((entry, i) => {
-  const [forms, readings, senses] = Array.isArray(entry) ? entry : [];
-  if (!isStrings(forms) || !isStrings(readings) || !readings.length) fail(`dict.json: entry ${i} has no reading`);
-  if (!Array.isArray(senses) || !senses.length || !senses.every((s) => isStrings(s) && s.length === 2)) {
-    fail(`dict.json: entry ${i} has senses that are not [part of speech, meaning]`);
+// --- dict/NN.txt: one line per entry in each of five sections (tools/build-dict.mjs describes them)
+const dict = readDict();
+const { index, forms, readings, glosses, details } = dict.sections;
+if (dict.header.format !== 1) fail(`dictionary: format ${dict.header.format}`);
+for (const [name, lines] of Object.entries(dict.sections)) {
+  if (lines.length !== dict.header.entries)
+    fail(`dictionary: ${name} has ${lines.length} lines, not ${dict.header.entries}`);
+}
+const ids = new Set();
+const codes = new Set();
+/** For each entry, the ways it is written and read, without their marks. Null where the entry is gone. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the marks of the file are control characters
+const written = (line) => (line ? line.split('\t').map((item) => item.replace(/[\u0001-\u0004]$/, '')) : []);
+let id = 0;
+let goneOf1x = 0;
+const entries = index.map((line, i) => {
+  if (!line) {
+    if (i < WORDS_OF_1X) goneOf1x++;
+    else fail(`dictionary: entry ${i} is empty`);
+    if (forms[i] || readings[i] || glosses[i] || details[i]) fail(`dictionary: entry ${i} is gone but has text`);
+    return null;
   }
+  const [, step, rank] = /^(-?\d+) (\d+)c?k?$/.exec(line) ?? [];
+  if (!step) fail(`dictionary: line ${i} of the index is ${JSON.stringify(line)}`);
+  id += Number(step);
+  if (id <= 0 || ids.has(id)) fail(`dictionary: entry ${i} has the id ${id}, which is not a new one`);
+  ids.add(id);
+  if (Number(rank) < 1 || Number(rank) > 99) fail(`dictionary: entry ${i} has the rank ${rank}`);
+  if (!readings[i] || readings[i].startsWith('\t')) fail(`dictionary: entry ${i} has no reading`);
+  const senses = glosses[i].split('\t');
+  if (!glosses[i] || senses.some((sense) => !sense)) fail(`dictionary: entry ${i} has an empty sense`);
+  const about = details[i].split('\t');
+  if (about.length !== senses.length)
+    fail(`dictionary: entry ${i} has ${senses.length} senses and ${about.length} details`);
+  for (const sense of about) {
+    const [pos = '', tags = ''] = sense.split('\u001f');
+    for (const code of `${pos};${tags}`.split(';')) if (code) codes.add(code);
+  }
+  return [...written(forms[i]), ...written(readings[i])];
 });
+if (ids.size !== dict.header.words) fail(`dictionary: ${ids.size} words, but the header says ${dict.header.words}`);
+for (const code of codes) {
+  if (!Object.hasOwn(dict.header.labels, code)) fail(`dictionary: the code ${code} has no label`);
+}
+if (goneOf1x > 40) fail(`dictionary: ${goneOf1x} of the words of 1.x are gone; the base table and JMdict do not agree`);
 
 const found = {
   kanji: kanji.length,
@@ -97,7 +139,7 @@ const found = {
   strokeFiles: strokeFiles.length,
   strokeChars: drawn.size,
   strokePaths: paths,
-  words: words.length,
+  words: ids.size,
 };
 for (const [key, value] of Object.entries(EXPECTED)) {
   if (found[key] !== value) fail(`${key}: expected ${value}, found ${found[key]}`);
@@ -130,16 +172,24 @@ if (html) {
   if (keys.length !== Object.keys(mine).length || !keys.every((c) => same(sk[c], mine[c]))) {
     fail('the stroke files differ from the stroke data of 1.8.3');
   }
+  // The dictionary is no longer that of 1.8.3; what has to hold is that its words are still where a link of
+  // Kakitori 2.0 expects them.
   const packed = legacyScript(html, 'dict-data').trim().replace(/-/g, '+').replace(/_/g, '/');
-  if (inflateRawSync(Buffer.from(packed, 'base64')).toString('utf8') !== JSON.stringify(words)) {
-    fail('dict.json differs from the dictionary of 1.8.3');
-  }
-  compared = 'identical to the data of Kakitori 1.8.3';
+  const old = JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString('utf8'));
+  if (old.length !== WORDS_OF_1X) fail(`1.8.3 had ${old.length} words, not ${WORDS_OF_1X}`);
+  old.forEach((word, i) => {
+    const now = entries[i];
+    if (now && ![...word[0], ...word[1]].some((form) => now.includes(form))) {
+      fail(`dictionary: entry ${i} was ${word[0][0] ?? word[1][0]} in 1.8.3 and is ${now[0]} now`);
+    }
+  });
+  compared = 'kanji, JLPT lists and strokes identical to Kakitori 1.8.3, and its words still in their places';
 }
 
 console.log(
   `kanji ${found.kanji} · JLPT ${found.jlpt} · strokes ${found.strokeChars} characters, ${found.strokePaths} paths in ` +
-    `${found.strokeFiles} files · words ${found.words}`,
+    `${found.strokeFiles} files · words ${found.words} (JMdict of ${dict.header.date}, ${(dict.bytes / 1024 / 1024).toFixed(1)} MB ` +
+    `in ${dict.parts.length} parts; ${goneOf1x} words of 1.x are gone)`,
 );
 if (problems.length) {
   console.error(`\n${problems.join('\n')}\n\ndata check failed`);

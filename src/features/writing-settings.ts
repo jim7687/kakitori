@@ -1,7 +1,7 @@
 // The writing options, shown in Settings and in the sheet that opens during a session.
 import { h } from '../core/dom';
 import { S, save, TOLERANCES } from '../core/store';
-import { checkbox, segmented } from '../ui/kit';
+import { checkbox, segmented, slider } from '../ui/kit';
 
 type Toggle = 'tpl' | 'hint' | 'autoHint' | 'autoNext' | 'repeatPerfect';
 
@@ -21,17 +21,15 @@ export function writingSettings(recall = false, apply: () => void = () => {}): H
       },
       sub,
     );
-  // min, max and step come before value: a range input rounds its value to the step it has at that moment.
-  const opacity = h('input', {
-    type: 'range',
-    class: 'range',
+  const opacity = slider({
+    label: 'Template opacity',
     min: 0.05,
     max: 0.8,
     step: 0.05,
-    value: String(S.cfg.op),
-    'aria-label': 'Template opacity',
-    oninput: () => {
-      S.cfg.op = Number(opacity.value);
+    value: S.cfg.op,
+    text: (value) => `${Math.round(value * 100)}%`,
+    oninput: (value) => {
+      S.cfg.op = value;
       save();
       apply();
     },
@@ -41,7 +39,7 @@ export function writingSettings(recall = false, apply: () => void = () => {}): H
     { class: 'options' },
     recall ? null : toggle('tpl', 'Show template and numbers'),
     recall ? null : toggle('hint', 'Highlight current stroke and direction'),
-    recall ? null : h('label', { class: 'field' }, h('span', {}, 'Template opacity'), opacity),
+    recall ? null : h('div', { class: 'field' }, h('span', {}, 'Template opacity'), opacity.el),
     h(
       'div',
       { class: 'field' },

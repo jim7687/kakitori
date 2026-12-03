@@ -1,13 +1,13 @@
 // Main-thread side of the dictionary worker.
-import type { DictEntry } from '../domain/dict-search';
-import type { DictRequest, DictResponse } from './dict-protocol';
+import type { Word } from '../domain/dict-data';
+import type { DictProgress, DictRequest, DictResponse } from './dict-protocol';
 
 export interface WordSearch {
   total: number;
-  /** Every matching entry index, best first. */
+  /** The position in the dictionary of every match, best first. */
   list: Int32Array;
-  /** The entries for the first page of `list`. */
-  first: DictEntry[];
+  /** The words for the first page of `list`. */
+  first: Word[];
 }
 
 /** Results per page in the word list. */
@@ -15,10 +15,26 @@ export const WORD_PAGE = 40;
 
 type Pending = { resolve: (r: DictResponse) => void; reject: (e: Error) => void };
 type Unsent = { [K in DictRequest['op']]: Omit<Extract<DictRequest, { op: K }>, 'id'> }[DictRequest['op']];
+type Reply<K extends DictRequest['op']> = Extract<DictResponse, { op: K }>;
 
 let worker: Worker | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
+
+/** The share of the dictionary that has arrived, 0 to 1. It only moves while the dictionary is loading. */
+let loaded = 0;
+const watchers = new Set<(share: number) => void>();
+
+/**
+ * Calls `watcher` with the share of the dictionary that has arrived, now and whenever more comes in. From
+ * the device's own copy that takes no time; over a slow connection, the first time, it can take a while.
+ * Returns the function that stops it.
+ */
+export function watchDictionaryLoad(watcher: (share: number) => void): () => void {
+  watchers.add(watcher);
+  watcher(loaded);
+  return () => watchers.delete(watcher);
+}
 
 function failAll(error: Error): void {
   for (const p of pending.values()) p.reject(error);
@@ -30,7 +46,12 @@ function failAll(error: Error): void {
 function getWorker(): Worker {
   if (worker) return worker;
   worker = new Worker(new URL('./dict.worker.ts', import.meta.url), { type: 'module' });
-  worker.onmessage = (event: MessageEvent<DictResponse>) => {
+  worker.onmessage = (event: MessageEvent<DictResponse | DictProgress>) => {
+    if ('op' in event.data && event.data.op === 'progress') {
+      loaded = event.data.total > 0 ? Math.min(1, event.data.done / event.data.total) : 0;
+      for (const watcher of watchers) watcher(loaded);
+      return;
+    }
     const p = pending.get(event.data.id);
     if (!p) return;
     pending.delete(event.data.id);
@@ -41,8 +62,8 @@ function getWorker(): Worker {
   return worker;
 }
 
-function call(request: Unsent): Promise<DictResponse> {
-  return new Promise((resolve, reject) => {
+async function call<K extends DictRequest['op']>(request: Extract<Unsent, { op: K }>): Promise<Reply<K>> {
+  const reply = await new Promise<DictResponse>((resolve, reject) => {
     const id = nextId++;
     pending.set(id, { resolve, reject });
     try {
@@ -52,6 +73,8 @@ function call(request: Unsent): Promise<DictResponse> {
       reject(e instanceof Error ? e : new Error(String(e)));
     }
   });
+  if (!reply.ok || reply.op !== request.op) throw new Error('dictionary: unexpected reply');
+  return reply as Reply<K>;
 }
 
 /** Starts loading the dictionary so the first search is fast. Errors surface on the first real call. */
@@ -59,16 +82,45 @@ export function warmDictionary(): void {
   call({ op: 'warm' }).catch(() => {});
 }
 
-export async function searchWords(q: string): Promise<WordSearch> {
-  const r = await call({ op: 'search', q, first: WORD_PAGE });
-  if (!r.ok || r.op !== 'search') throw new Error('dictionary: unexpected reply');
-  return { total: r.total, list: r.list, first: r.first };
+// A search of everything takes a moment on a phone, and typing asks faster than that. Only one search is
+// with the worker at a time, and of those that come in meanwhile only the newest is worth answering.
+interface Asked {
+  q: string;
+  resolve: (r: WordSearch) => void;
+  reject: (e: Error) => void;
+}
+let searching = false;
+let waiting: Asked | null = null;
+
+function search(asked: Asked): void {
+  searching = true;
+  call({ op: 'search', q: asked.q, first: WORD_PAGE })
+    .then((r) => asked.resolve({ total: r.total, list: r.list, first: r.first }), asked.reject)
+    .finally(() => {
+      searching = false;
+      const next = waiting;
+      waiting = null;
+      if (next) search(next);
+    });
 }
 
-export async function wordEntries(indices: number[]): Promise<(DictEntry | null)[]> {
-  const r = await call({ op: 'entries', indices });
-  if (!r.ok || r.op !== 'entries') throw new Error('dictionary: unexpected reply');
-  return r.entries;
+/** Rejects when a newer search has taken its place before it started. */
+export function searchWords(q: string): Promise<WordSearch> {
+  return new Promise((resolve, reject) => {
+    const asked = { q, resolve, reject };
+    if (!searching) return search(asked);
+    waiting?.reject(new Error('dictionary: a newer search took over'));
+    waiting = asked;
+  });
 }
 
-export const wordEntry = async (index: number): Promise<DictEntry | null> => (await wordEntries([index]))[0] ?? null;
+/** Words by their position in the dictionary, as a search lists them. */
+export const wordEntries = async (indices: number[]): Promise<(Word | null)[]> =>
+  (await call({ op: 'entries', indices })).entries;
+
+/** The word a link (#/word/…) points to. */
+export const wordByLink = async (link: number): Promise<Word | null> => (await call({ op: 'word', link })).word;
+
+/** Common words written with these kanji: one for each kanji in turn, the most common first. */
+export const wordsWithKanji = async (kanji: string[], limit: number): Promise<Word[]> =>
+  (await call({ op: 'with', kanji, limit })).words;
