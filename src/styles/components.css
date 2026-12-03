@@ -1,0 +1,850 @@
+/* The parts every screen is built from. Flat paper surfaces, one radius, no shadows. */
+
+/* --- layout helpers */
+.page > *,
+.stackv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--g);
+}
+.sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: var(--g);
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btns-stack {
+  display: grid;
+  max-width: 460px;
+}
+.card {
+  padding: 16px;
+  background: var(--sf);
+  border-radius: var(--r);
+}
+
+/* --- text */
+.note {
+  max-width: 68ch;
+  color: var(--mu);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.status:empty {
+  display: none;
+}
+.warn {
+  display: flex;
+  gap: 10px;
+  max-width: none;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--bad) 9%, var(--sf));
+  border-radius: var(--r);
+  color: var(--bad);
+}
+.jp {
+  color: var(--mu);
+  font-family: var(--f);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+/* A count and its unit, a level: never broken across two lines. */
+.nw {
+  white-space: nowrap;
+}
+.en,
+.mu {
+  color: var(--mu);
+  font-weight: 400;
+}
+.link {
+  color: var(--ac);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.detail {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+mark.hl {
+  padding: 0 2px;
+  background: var(--acs);
+  border-radius: 3px;
+  color: inherit;
+  font-weight: 700;
+}
+.kofi {
+  color: var(--mu);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.kofi a {
+  color: var(--ac);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.foot {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--p);
+}
+
+/* --- buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.55;
+}
+.btn-primary {
+  background: var(--acf);
+  border-color: var(--acf);
+  color: var(--on-ac);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mu);
+}
+.btn-danger {
+  color: var(--bad);
+}
+.btn[data-armed] {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--bg);
+}
+.btn-big {
+  min-height: 52px;
+  padding: 12px 20px;
+  font-size: 1.0625rem;
+}
+.btn-block {
+  display: flex;
+  width: 100%;
+}
+.btn-bar {
+  padding: 6px 12px;
+  color: var(--ink);
+}
+.iconbtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r);
+  color: var(--ink);
+}
+.iconbtn:active {
+  background: var(--acs);
+}
+.iconbtn-s {
+  color: var(--mu);
+}
+/* With a mouse the targets can be a little tighter; under a finger nothing is smaller than 44px. */
+@media (hover: hover) and (pointer: fine) {
+  .btn,
+  .seg button,
+  .chipbtn {
+    min-height: 40px;
+  }
+  .iconbtn-s {
+    width: 40px;
+    height: 40px;
+  }
+  .btn-big {
+    min-height: 52px;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--sf2);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--acf) 88%, #000);
+  }
+  .btn-ghost:hover:not(:disabled),
+  .iconbtn:hover {
+    background: var(--acs);
+  }
+  .btn[data-armed]:hover {
+    background: var(--bad);
+  }
+}
+
+/* --- form controls. Never under 16px: below that iOS zooms the page when a field gets focus. */
+.input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+  font-size: max(16px, 1rem);
+  line-height: 1.4;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.input::placeholder {
+  color: var(--mu);
+  opacity: 1;
+}
+.input:focus {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  outline: none;
+}
+textarea.input {
+  min-height: 76px;
+  resize: vertical;
+}
+/* The corner grip is a desktop thing; on a touch screen it is only a smudge. */
+@media (pointer: coarse) {
+  textarea.input {
+    resize: none;
+  }
+}
+/* A code to look at and copy. The frame is drawn around the field, so the field itself ends on a whole line. */
+.codebox {
+  padding: 10px 12px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+}
+.codebox:focus-within {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.codebox textarea {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  resize: none;
+}
+.input-title {
+  font-family: var(--fk);
+  font-size: max(16px, 1.375rem);
+  font-weight: 600;
+}
+.newset {
+  display: flex;
+  gap: 8px;
+}
+.newset .input {
+  flex: 1;
+  min-width: 0;
+}
+.field {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+}
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sizer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sizer-small {
+  font: 600 0.875rem / 1 var(--fk);
+}
+.sizer-large {
+  font: 600 1.5rem / 1 var(--fk);
+}
+/* Codes are long strings without spaces: small, monospaced, and wrapped anywhere. */
+.input.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.range {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--ink);
+}
+.options,
+.checks {
+  display: grid;
+}
+.check {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.check input {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+}
+.check-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  background: var(--sf);
+  border: 1.5px solid var(--mu);
+  border-radius: 4px;
+  color: transparent;
+}
+.check input:checked + .check-box {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.check input:focus-visible + .check-box {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.check-text {
+  display: grid;
+  gap: 2px;
+}
+.check-text small {
+  color: var(--mu);
+  font-size: 0.8125rem;
+}
+
+/* --- one of a few */
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: var(--seg);
+  border-radius: var(--r);
+}
+.seg button {
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  color: var(--mu);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--seg-on);
+  color: var(--ink);
+  font-weight: 700;
+}
+.tabsbar {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--ln);
+}
+/* The target reaches 8px past the word on each side (and is never under 44px); the margins take that back,
+   so the words keep their distance and the underline, drawn apart, keeps the width of the word. */
+.tabsbar button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 -8px -1px;
+  padding: 10px 8px 10px;
+  color: var(--mu);
+  font-weight: 500;
+}
+.tabsbar button::before {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  height: 2px;
+}
+.tabsbar button::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+}
+.tabsbar button[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tabsbar button[aria-selected="true"]::before {
+  background: var(--ac);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chipbtn {
+  min-height: 44px;
+  padding: 6px 14px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+  font-size: 0.9375rem;
+}
+.chipbtn:active {
+  background: var(--sf2);
+}
+
+/* --- rows */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 12px 6px 6px;
+  background: var(--sf);
+  border-radius: var(--r);
+  text-align: left;
+}
+.row:active,
+.wrow:active {
+  background: color-mix(in srgb, var(--sf2) 60%, var(--sf));
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:hover,
+  .wrow:hover {
+    background: color-mix(in srgb, var(--sf2) 60%, var(--sf));
+  }
+}
+.row-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.row-main b {
+  font-weight: 700;
+  line-height: 1.35;
+}
+.row-main small {
+  color: var(--mu);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.row-main .pbar {
+  margin-top: 6px;
+}
+/* A row that only states something. */
+.row-static {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  color: var(--mu);
+}
+.row-end {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--mu);
+}
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  background: var(--sf2);
+  border-radius: var(--r);
+  font: 600 1.625rem / 1 var(--fk);
+}
+.tile-level {
+  color: var(--oc);
+  font-size: 1.0625rem;
+}
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-inline: 12px 0;
+  border: 1.5px solid var(--ln);
+  border-radius: 4px;
+}
+.box-started {
+  border-style: dashed;
+  border-color: var(--oc);
+}
+.box-done {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-ok);
+}
+.row > .box:last-child {
+  margin-inline: 0 4px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mu);
+  font-size: 0.75rem;
+}
+.chip::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--ln);
+  border-radius: 2px;
+}
+.chip-learning::before {
+  background: var(--oc);
+}
+.chip-mastered::before {
+  background: var(--ok);
+}
+.pbar {
+  height: 4px;
+  background: var(--sf2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+/* The fill is as wide as the track and scaled down to its share: growing it costs no layout. */
+.pbar i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transform-origin: 0 50%;
+  transition: transform 0.4s var(--ease);
+}
+
+/* --- numbers */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+.stats-5 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stats-5 .stat:first-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  .stats-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .stats-5 .stat:first-child {
+    grid-column: auto;
+  }
+}
+.stat {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--sf);
+  border-radius: var(--r);
+}
+.stat b {
+  font: 600 1.75rem / 1.15 var(--fk);
+  font-variant-numeric: tabular-nums;
+}
+.stat span {
+  color: var(--mu);
+  font-size: 0.75rem;
+}
+
+/* --- the seal on finished work: the one flourish */
+.seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--ac);
+  border-radius: var(--r);
+  color: var(--ac);
+  font: 600 1.875rem / 1 var(--fk);
+  transform: rotate(-4deg);
+  /* It comes down faster and faster and stops dead, as a seal does on paper. */
+  animation: stamp 0.34s cubic-bezier(0.55, 0, 0.9, 0.3) backwards;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.7);
+  }
+}
+
+/* --- waiting and nothing */
+.skeleton {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0;
+}
+.skeleton span {
+  height: 14px;
+  background: var(--sf2);
+  border-radius: 3px;
+  animation: pulse 1.1s ease-in-out infinite alternate;
+}
+.skeleton span:nth-child(2n) {
+  width: 72%;
+}
+.skeleton span:nth-child(3n) {
+  width: 48%;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px 16px;
+  background: var(--sf);
+  border-radius: var(--r);
+}
+.empty-title {
+  font: 600 1.0625rem / 1.3 var(--fk);
+}
+/* "+3" after the first readings. The pill is small; the button around it is a whole fingertip, and its
+   margins take the extra height back so the line of text keeps its own. */
+.more {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px 0;
+  vertical-align: middle;
+}
+.more span {
+  min-width: 32px;
+  padding: 1px 8px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  color: var(--mu);
+  font: 500 0.75rem / 1.4 var(--f);
+}
+@media (hover: hover) and (pointer: fine) {
+  .more {
+    min-width: 0;
+    min-height: 0;
+    margin: 0 0 0 2px;
+  }
+}
+
+/* A heading inside the page, where the bar already carries the screen's name. */
+.lead {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+/* --- everything about one kanji */
+.kcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.kcard h2 {
+  margin-top: 12px;
+}
+/* The character beside what is known about it; on a narrow screen or with large text, above it. */
+.kcard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  background: var(--sf);
+  border-radius: var(--r);
+}
+.kcard-glyph {
+  flex: none;
+  min-width: 1em;
+  /* Centred when it has a line to itself; beside the facts there is no room left to share out. */
+  margin-inline: auto;
+  font: 600 5.5rem / 1 var(--fk);
+  text-align: center;
+}
+.kcard-hidden {
+  color: var(--mu);
+}
+.kcard-latin,
+.kcard-word {
+  font-size: 2.5rem;
+}
+.kcard-facts {
+  display: grid;
+  flex: 1 1 10.5rem;
+  gap: 8px;
+  min-width: 0;
+}
+.kcard-meaning {
+  font: 600 1.125rem / 1.35 var(--fk);
+}
+.readings {
+  display: grid;
+  gap: 4px;
+}
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.reading dt {
+  flex: none;
+  width: 4.75rem;
+  color: var(--oc);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+/* Beside its label while there is room for a few kana, under it when there is not. */
+.reading dd {
+  flex: 1 1 6rem;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  /* A line ends after a reading, not inside one (unless a single reading is wider than the card). */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide {
+  display: grid;
+  gap: 12px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+.step {
+  background: var(--sf);
+  border-radius: var(--r);
+}
+.step svg {
+  width: 100%;
+  height: auto;
+}
+.step path,
+.anim path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.step-old {
+  stroke: var(--ink);
+  stroke-width: 5;
+  opacity: 0.4;
+}
+.step-new {
+  stroke: var(--ac);
+  stroke-width: 6.5;
+}
+.anim-box {
+  max-width: 260px;
+}
+.anim {
+  width: 100%;
+  height: auto;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+}
+.anim-stroke {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+.anim-num {
+  fill: var(--ac);
+  font: 5px var(--f);
+}
+.words {
+  display: grid;
+}
+.words li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ln);
+}
+.words li:first-child {
+  border-top: 0;
+}
+.word-text {
+  flex: 1;
+  min-width: 0;
+}
+.word-text b {
+  font: 600 1.125rem / 1.4 var(--fk);
+}
+.word-reading {
+  margin-right: 10px;
+  color: var(--mu);
+}
+.word-gloss {
+  display: block;
+  font-size: 0.875rem;
+}

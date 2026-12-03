@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kakitori</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+  </head>
+  <body>
+    <!--
+      Stands in for the Kakitori 1.x single-file app in the tests of the hand-over to 2.x: the same address,
+      the same storage key and the same line that registers the worker. sw.js and manifest.webmanifest beside
+      it are the real files of 1.8.3, unchanged.
+    -->
+    <h1 id="legacy">Kakitori 1.8.3</h1>
+    <script>
+      if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})});
+    </script>
+  </body>
+</html>

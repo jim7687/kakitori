@@ -1,0 +1,86 @@
+/* Colours, type and measures. The palette is the one Kakitori has always had: paper, ink, one vermilion. */
+:root {
+  color-scheme: light;
+  --bg: #f4eee1;
+  --sf: #fbf8f0;
+  --sf2: #ebe3d1;
+  --ink: #1d1a16;
+  --mu: #6b6155;
+  --ln: #d8ccb4;
+  /* Accent as text and line; --acf is the same colour as a fill under white text. */
+  --ac: #b8392b;
+  --acf: #b8392b;
+  --on-ac: #fff;
+  --acs: rgba(29, 26, 22, 0.06);
+  --ok: #4f6f4d;
+  --on-ok: #fff;
+  --oc: #83580f;
+  --bad: #a8301f;
+  --scrim: rgba(29, 26, 22, 0.42);
+
+  --r: 6px;
+  --g: 16px;
+  --p: 24px;
+
+  --f: "Zen Kaku Gothic New", system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --fk: "Shippori Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  /* Text size step from Settings; index.html sets it before first paint. */
+  --fs: 1;
+
+  --bar-h: 52px;
+  --tabs-h: 58px;
+  --rail-w: 240px;
+  --col: 772px;
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+
+  /* Exponential ease-out: quick to start, soft to land. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A choice of a few: the track, and the chosen segment standing out of it (lighter, in both themes). */
+  --seg: var(--sf2);
+  --seg-on: var(--sf);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #181512;
+    --sf: #211d19;
+    --sf2: #2a2520;
+    --ink: #efe7d8;
+    --mu: #a39886;
+    --ln: #3a332b;
+    --ac: #e2634f;
+    --acf: #c94a37;
+    --acs: rgba(255, 245, 225, 0.07);
+    --ok: #8fb08a;
+    --on-ok: #181512;
+    --oc: #d6a24a;
+    --bad: #ef7a66;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --seg: var(--sf);
+    --seg-on: var(--ln);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #181512;
+  --sf: #211d19;
+  --sf2: #2a2520;
+  --ink: #efe7d8;
+  --mu: #a39886;
+  --ln: #3a332b;
+  --ac: #e2634f;
+  --acf: #c94a37;
+  --acs: rgba(255, 245, 225, 0.07);
+  --ok: #8fb08a;
+  --on-ok: #181512;
+  --oc: #d6a24a;
+  --bad: #ef7a66;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --seg: var(--sf);
+  --seg-on: var(--ln);
+}

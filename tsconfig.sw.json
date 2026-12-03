@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "webworker"],
+    "types": ["vite/client"]
+  },
+  "include": ["src/sw.ts", "src/data/dict.worker.ts", "src/env.d.ts"],
+  "exclude": []
+}
