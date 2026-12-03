@@ -1,0 +1,267 @@
+// Loading, repairing and saving the user's data.
+//
+// The storage key and schema are shared with Kakitori 1.x (see types.ts). Loading is tolerant: a field with
+// the wrong shape is repaired or reset on its own, unknown fields are kept, and data that cannot be parsed
+// at all is copied aside before the app starts empty, so a later save can never destroy the only copy.
+import type { AppState, Config, Daily, ItemStat, Session, SetStats, SrsEntry, StoredSet, Streak } from './types';
+
+export const STORAGE_KEY = 'kakitori';
+const CORRUPT_PREFIX = 'kakitori.corrupt.';
+
+export const DEFAULT_CONFIG: Readonly<Config> = {
+  theme: 'auto',
+  op: 0.3,
+  tpl: true,
+  hint: true,
+  tol: 17,
+  mode: 'trace',
+  shuffle: false,
+  missed: false,
+  autoHint: true,
+  autoNext: true,
+  repeatPerfect: false,
+  kdir: 'mix',
+};
+
+export const TOLERANCES = [12, 17, 24] as const;
+
+type Dict<T> = Record<string, T>;
+const isObj = (x: unknown): x is Dict<unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const num = (x: unknown, fallback = 0): number => (typeof x === 'number' && Number.isFinite(x) ? x : fallback);
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** A dictionary without a prototype, so that keys such as "constructor" are just missing. */
+export function dict<T>(source?: unknown, map?: (value: unknown, key: string) => T | undefined): Dict<T> {
+  const out = Object.create(null) as Dict<T>;
+  if (!isObj(source)) return out;
+  for (const key of Object.keys(source)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    const value = map ? map(source[key], key) : (source[key] as T);
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
+function repairSet(x: unknown): StoredSet | undefined {
+  if (!isObj(x) || typeof x.id !== 'string' || !x.id) return undefined;
+  const set = x as unknown as StoredSet;
+  set.name = typeof x.name === 'string' && x.name ? x.name : 'Untitled set';
+  set.kanji = Array.isArray(x.kanji) ? x.kanji.filter((c): c is string => typeof c === 'string' && c !== '') : [];
+  return set;
+}
+
+function repairItemStat(x: unknown): ItemStat | undefined {
+  if (!Array.isArray(x)) return undefined;
+  return [num(x[0]), num(x[1]), num(x[2])];
+}
+
+function repairStats(x: unknown): SetStats | undefined {
+  if (!isObj(x)) return undefined;
+  const stats = x as unknown as SetStats;
+  stats.sessions = num(x.sessions);
+  stats.attempts = num(x.attempts);
+  stats.fails = num(x.fails);
+  stats.time = num(x.time);
+  stats.k = dict(x.k, repairItemStat);
+  return stats;
+}
+
+function repairSrs(x: unknown): SrsEntry | undefined {
+  if (!Array.isArray(x) || typeof x[0] !== 'number' || typeof x[1] !== 'number') return undefined;
+  return [Math.max(0, Math.min(5, Math.trunc(x[0]))), x[1], num(x[2])];
+}
+
+function repairSession(x: unknown): Session | null {
+  if (!isObj(x)) return null;
+  if (x.kind !== 'study' && x.kind !== 'quiz') return null;
+  if (typeof x.id !== 'string' || !Array.isArray(x.queue)) return null;
+  const queue = x.queue.filter((c): c is string => typeof c === 'string' && c !== '');
+  const i = num(x.i, -1);
+  if (!queue.length || i < 0 || i >= queue.length || !Number.isInteger(i)) return null;
+  const session = x as unknown as Session;
+  session.queue = queue;
+  session.fails = num(x.fails);
+  session.active = num(x.active);
+  session.mode = x.mode === 'recall' ? 'recall' : 'trace';
+  session.per = dict(x.per, (v) => {
+    const s = repairItemStat(v);
+    return s && ([s[0], s[1], s[2] ?? 0] as [number, number, number]);
+  });
+  if (x.kind === 'quiz') session.sid = `${x.id}|quiz`;
+  else delete session.sid;
+  if ('retries' in x) session.retries = num(x.retries);
+  return session;
+}
+
+function repairConfig(x: unknown): Config {
+  const cfg = { ...DEFAULT_CONFIG, ...(isObj(x) ? x : {}) } as Config;
+  const bool = (k: 'tpl' | 'hint' | 'shuffle' | 'missed' | 'autoHint' | 'autoNext' | 'repeatPerfect') => {
+    if (typeof cfg[k] !== 'boolean') cfg[k] = DEFAULT_CONFIG[k];
+  };
+  for (const k of ['tpl', 'hint', 'shuffle', 'missed', 'autoHint', 'autoNext', 'repeatPerfect'] as const) bool(k);
+  if (cfg.theme !== 'light' && cfg.theme !== 'dark') cfg.theme = 'auto';
+  cfg.op = Math.min(0.8, Math.max(0.05, num(cfg.op, DEFAULT_CONFIG.op)));
+  if (!TOLERANCES.includes(cfg.tol as (typeof TOLERANCES)[number])) cfg.tol = DEFAULT_CONFIG.tol;
+  if (cfg.mode !== 'recall') cfg.mode = 'trace';
+  if (cfg.kdir !== 'k2r' && cfg.kdir !== 'r2k') cfg.kdir = 'mix';
+  if (cfg.dtab !== undefined && cfg.dtab !== 'words' && cfg.dtab !== 'kanji') delete cfg.dtab;
+  if (cfg.kscript !== undefined && cfg.kscript !== 'h' && cfg.kscript !== 'k') delete cfg.kscript;
+  if (cfg.pickTab !== undefined && cfg.pickTab !== 'mine' && cfg.pickTab !== 'jlpt') delete cfg.pickTab;
+  if (cfg.fs !== undefined) cfg.fs = Math.min(3, Math.max(-1, Math.round(num(cfg.fs))));
+  if (cfg.haptics !== undefined && typeof cfg.haptics !== 'boolean') delete cfg.haptics;
+  return cfg;
+}
+
+/** Turns whatever was stored into a state the app can run on. Never throws. */
+export function repairState(raw: unknown): AppState {
+  const state = (isObj(raw) ? raw : {}) as Dict<unknown> & Partial<AppState>;
+  state.v = 1;
+  state.sets = Array.isArray(state.sets)
+    ? state.sets.map(repairSet).filter((s): s is StoredSet => s !== undefined)
+    : [];
+  state.stats = dict(state.stats, repairStats);
+  state.srs = dict(state.srs, repairSrs);
+  state.seen = dict(state.seen, (v) => (typeof v === 'number' ? v : v ? 1 : undefined));
+  state.jdone = dict(state.jdone, (v) => (v ? (1 as const) : undefined));
+  state.kdone = dict(state.kdone, (v) => {
+    if (!isObj(v)) return undefined;
+    const done: { w?: 1; q?: 1 } = {};
+    if (v.w) done.w = 1;
+    if (v.q) done.q = 1;
+    return done;
+  });
+  state.session = repairSession(state.session);
+  state.cfg = repairConfig(state.cfg);
+
+  const streak = state.streak as unknown;
+  if (isObj(streak) && typeof streak.d === 'string' && typeof streak.n === 'number') {
+    state.streak = streak as unknown as Streak;
+  } else delete state.streak;
+
+  const daily = state.daily as unknown;
+  if (isObj(daily) && typeof daily.d === 'string') {
+    state.daily = { ...daily, trace: num(daily.trace), recall: num(daily.recall), quiz: num(daily.quiz) } as Daily;
+  } else delete state.daily;
+
+  const sup = state.sup as unknown;
+  if (isObj(sup) && typeof sup.n === 'number' && typeof sup.t === 'number') {
+    state.sup = sup as { n: number; t: number };
+  } else delete state.sup;
+
+  if (typeof state.last !== 'string') delete state.last;
+  return state as AppState;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  key?(index: number): string | null;
+  readonly length?: number;
+}
+
+export interface LoadResult {
+  state: AppState;
+  /** The browser refuses to store anything (private mode, blocked site data). */
+  blocked: boolean;
+  /** Storage key under which unreadable data was kept, if that happened. */
+  recovered: string | null;
+}
+
+export function loadState(storage: StorageLike | null, now: number = Date.now()): LoadResult {
+  let blocked = false;
+  let recovered: string | null = null;
+  let parsed: unknown = null;
+  let raw: string | null = null;
+
+  if (!storage) blocked = true;
+  else {
+    try {
+      storage.setItem('_t', '1');
+      storage.removeItem('_t');
+    } catch {
+      blocked = true;
+    }
+    try {
+      raw = storage.getItem(STORAGE_KEY);
+    } catch {
+      blocked = true;
+    }
+  }
+
+  if (raw) {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = null;
+    }
+    if (!isObj(parsed)) {
+      parsed = null;
+      try {
+        recovered = CORRUPT_PREFIX + now;
+        storage!.setItem(recovered, raw);
+      } catch {
+        recovered = null;
+      }
+    }
+  }
+  return { state: repairState(parsed), blocked, recovered };
+}
+
+// --- the running app's state
+
+/** The live state. Assigned once by initStore(); mutate it and call save(). */
+export let S: AppState = repairState(null);
+/** True when nothing can be stored: progress lasts only until the page is closed. */
+export let blocked = false;
+/** Key of the copy that was kept if the stored data could not be read. */
+export let recovered: string | null = null;
+
+let backing: StorageLike | null = null;
+
+function browserStorage(): StorageLike | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function initStore(storage: StorageLike | null = browserStorage()): AppState {
+  backing = storage;
+  const loaded = loadState(storage);
+  S = loaded.state;
+  blocked = loaded.blocked;
+  recovered = loaded.recovered;
+  return S;
+}
+
+export function save(): void {
+  if (!backing) {
+    blocked = true;
+    return;
+  }
+  try {
+    backing.setItem(STORAGE_KEY, JSON.stringify(S));
+  } catch {
+    blocked = true;
+  }
+}
+
+/** Reads the stored state again, after another tab changed it. */
+export function reloadState(): AppState {
+  if (!backing) return S;
+  const loaded = loadState(backing);
+  if (!loaded.recovered) S = loaded.state;
+  return S;
+}
+
+/** The unreadable data that was set aside, for the user to download. */
+export function recoveredData(): string | null {
+  if (!backing || !recovered) return null;
+  try {
+    return backing.getItem(recovered);
+  } catch {
+    return null;
+  }
+}

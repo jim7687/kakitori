@@ -1,0 +1,402 @@
+/* The frame: top bar, the stack of screens, tabs (bottom bar on phones, rail at the side when wide). */
+.app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: "bar" auto "stack" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr);
+  background: var(--bg);
+}
+
+/* --- top bar */
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(var(--bar-h) + var(--sat));
+  padding: var(--sat) max(6px, var(--sar)) 0 max(6px, var(--sal));
+  background: var(--bg);
+  border-bottom: 1px solid var(--ln);
+}
+.bar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-left: 10px;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: default;
+}
+.bar-back:not([hidden]) + .bar-title {
+  padding-left: 2px;
+}
+.bar-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-title .jp {
+  flex: none;
+}
+.bar-title.brand {
+  align-items: center;
+  font-size: 1.3125rem;
+}
+.bar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar-title.brand .bar-text,
+.bar-title.brand .jp {
+  display: none;
+}
+.mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* Focus lands here after navigation for screen readers; it is not a control, so it shows no ring. */
+.bar-title:focus-visible {
+  outline: none;
+}
+
+/* --- screens */
+.stack {
+  grid-area: stack;
+  position: relative;
+  overflow: hidden;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+  /* Each screen is its own layer while two of them cross. */
+  will-change: transform;
+}
+.screen:focus-visible {
+  outline: none;
+}
+.page {
+  /* One pixel more than the scroller: it always scrolls, so the rubber band stays inside the screen. */
+  min-height: calc(100% + 1px);
+  max-width: var(--col);
+  margin-inline: auto;
+  padding: 20px max(var(--g), var(--sar)) 40px max(var(--g), var(--sal));
+}
+
+/* A session takes the whole window and draws its own bar. */
+html[data-mode="focus"] .bar,
+html[data-mode="focus"] .tabs {
+  display: none;
+}
+html[data-mode="focus"] .app {
+  grid-template: "stack" minmax(0, 1fr) / minmax(0, 1fr);
+}
+.screen-focus {
+  overflow: hidden;
+}
+.screen-focus > .page {
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+  padding: var(--sat) var(--sar) var(--sab) var(--sal);
+}
+
+/* --- tabs */
+.tabs {
+  grid-area: tabs;
+  background: var(--bg);
+  border-top: 1px solid var(--ln);
+  padding: 0 var(--sar) var(--sab) var(--sal);
+}
+.tablist {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 560px;
+  margin-inline: auto;
+}
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: var(--tabs-h);
+  color: var(--mu);
+  /* Follows the text size, but only as far as five labels fit side by side. */
+  font-size: min(0.6875rem, 3.5vw);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+.tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 28px;
+  height: 2px;
+  margin-left: -14px;
+  background: var(--ac);
+  transform: scaleX(0);
+  transition: transform 0.2s var(--ease);
+}
+.tab[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tab[aria-current="page"]::before {
+  transform: scaleX(1);
+}
+.tab:active {
+  background: var(--acs);
+}
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+.rail-brand,
+.rail-foot {
+  display: none;
+}
+
+/* --- wide windows: the tabs become a rail */
+@media (min-width: 1000px) {
+  .app {
+    grid-template: "tabs bar" auto "tabs stack" minmax(0, 1fr) / var(--rail-w) minmax(0, 1fr);
+  }
+  .bar {
+    /* The bar sits on the same column as the page below it. */
+    justify-self: center;
+    width: 100%;
+    max-width: var(--col);
+    height: calc(64px + var(--sat));
+    border-bottom-color: transparent;
+  }
+  .bar-title {
+    font-size: 1.5rem;
+  }
+  .bar-title.brand .bar-brand {
+    display: none;
+  }
+  .bar-title.brand .bar-text,
+  .bar-title.brand .jp {
+    display: initial;
+  }
+  .page {
+    padding-top: 8px;
+    padding-inline: var(--g);
+  }
+  .tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: calc(24px + var(--sat)) 14px calc(16px + var(--sab)) max(14px, var(--sal));
+    background: var(--sf);
+    border-top: 0;
+  }
+  .rail-brand {
+    display: grid;
+    gap: 10px;
+    padding: 0 8px 4px;
+    font: 600 1.1875rem / 1.2 var(--fk);
+    letter-spacing: 0.01em;
+  }
+  .rail-brand img {
+    border-radius: 50%;
+  }
+  .tablist {
+    grid-auto-flow: row;
+    gap: 4px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: var(--r);
+    color: var(--ink);
+    font-size: 0.875rem;
+  }
+  .tab::before {
+    display: none;
+  }
+  .tab:hover {
+    background: var(--acs);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tab {
+      height: 40px;
+    }
+  }
+  .tab[aria-current="page"] {
+    background: var(--acs);
+    box-shadow: inset 2px 0 0 var(--ac);
+  }
+  .rail-foot {
+    display: block;
+    margin-top: auto;
+    padding: 0 8px;
+  }
+  .rail-foot .kofi {
+    font-size: 0.75rem;
+  }
+  /* The same note at the end of Home is for phones. */
+  .foot .kofi {
+    display: none;
+  }
+}
+
+/* --- sheets */
+dialog.sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+dialog.sheet[open] {
+  display: grid;
+  align-items: end;
+}
+/* (Older browsers do not hand custom properties down to the backdrop; they get the value written here.) */
+dialog.sheet::backdrop {
+  background: var(--scrim, rgba(20, 17, 14, 0.5));
+  animation: fade-in 0.2s ease-out;
+}
+.sheet-box {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 40px - var(--sat));
+  padding-bottom: var(--sab);
+  background: var(--bg);
+  border-radius: calc(var(--r) * 2) calc(var(--r) * 2) 0 0;
+  animation: sheet-up 0.3s var(--ease);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 6px 6px max(var(--g), var(--sal));
+}
+.sheet-title {
+  flex: 1;
+  font-size: 1.125rem;
+}
+.sheet-title:focus-visible {
+  outline: none;
+}
+.sheet-body {
+  display: grid;
+  gap: var(--g);
+  padding: 6px max(var(--g), var(--sar)) 20px max(var(--g), var(--sal));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+@keyframes sheet-up {
+  from {
+    transform: translate3d(0, 28px, 0);
+    opacity: 0;
+  }
+}
+@media (min-width: 700px) {
+  dialog.sheet[open] {
+    place-items: center;
+  }
+  .sheet-box {
+    width: min(560px, 100% - 48px);
+    max-height: min(720px, 100% - 64px);
+    padding-bottom: 0;
+    border-radius: calc(var(--r) * 2);
+  }
+  .sheet-head {
+    padding: 14px 10px 6px 24px;
+  }
+  .sheet-body {
+    padding: 6px 24px 24px;
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translate3d(0, 12px, 0);
+      opacity: 0;
+    }
+  }
+}
+
+/* --- toasts */
+.toasts {
+  position: fixed;
+  z-index: 20;
+  inset: auto var(--sar) calc(var(--tabs-h) + var(--sab) + 12px) var(--sal);
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--g);
+  pointer-events: none;
+}
+html[data-mode="focus"] .toasts {
+  bottom: calc(var(--sab) + 96px);
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 440px;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--r);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  pointer-events: auto;
+  animation: toast-in 0.28s var(--ease);
+}
+/* As tall as the toast itself (its padding is taken back), so the word is a full target. */
+.toast-action {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  padding: 0 8px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes toast-in {
+  from {
+    transform: translate3d(0, 10px, 0);
+    opacity: 0;
+  }
+}
+@media (min-width: 1000px) {
+  .toasts {
+    inset: auto 0 24px var(--rail-w);
+  }
+}

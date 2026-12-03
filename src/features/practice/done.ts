@@ -1,0 +1,161 @@
+// The summary after a session: the seal, the numbers, what was hardest, and where to go next.
+import { beginSession, sessionHome, setPath, summary } from '../../app/actions';
+import { backTo } from '../../app/router';
+import type { ScreenResult } from '../../app/screen';
+import { supportNote } from '../../app/shell';
+import { h, ja, plural } from '../../core/dom';
+import { formatDuration } from '../../core/time';
+import type { StudySet } from '../../core/types';
+import { findSet, itemLabel, LOOKUP_ID, nextGroup, REVIEW_ID } from '../../data/sets';
+import { button, note, seal, section, stat, tile } from '../../ui/kit';
+import { openSheet } from '../../ui/sheet';
+
+const KOFI = 'https://ko-fi.com/jim7687';
+
+/** The occasional note that the app lives on support. It opens by itself, so it has no history entry. */
+function supportSheet(): void {
+  const sheet = openSheet({
+    title: 'Enjoying Kakitori?',
+    history: false,
+    content: [
+      h('p', {}, 'Kakitori is completely free and ad-free.'),
+      h(
+        'p',
+        {},
+        'If you’ve been enjoying your experience, consider supporting the project! Your support helps keep Kakitori free and allows it to continue growing.',
+      ),
+      h('p', {}, 'Thank you for being part of Kakitori!'),
+      h(
+        'div',
+        { class: 'btns' },
+        h(
+          'a',
+          { class: 'btn btn-primary', href: KOFI, target: '_blank', rel: 'noopener', onclick: () => sheet.close() },
+          'Support Kakitori',
+        ),
+        button('Maybe later', { onclick: () => sheet.close() }),
+      ),
+    ],
+  });
+}
+
+export function doneScreen(): ScreenResult {
+  const result = summary();
+  if (!result) return { redirect: '/' };
+  const set = findSet(result.setId);
+  const next = nextGroup(set);
+  const quiz = result.kind === 'quiz';
+  const home = sessionHome({ id: result.setId, kind: result.kind, queue: set?.kanji ?? [] });
+  let timer = 0;
+
+  const again = (target: StudySet) => (): void => {
+    beginSession(target, result.kind, true);
+  };
+
+  let backLabel = 'Back to set';
+  let leave = (): void => {
+    // Any tab of the set will do: the one it was opened on is the one behind us.
+    const base = set ? setPath(set) : home;
+    backTo(home, (p) => p === base || p.startsWith(`${base}/`));
+  };
+  if (result.setId === REVIEW_ID) {
+    backLabel = 'Back to Home';
+    leave = () => backTo('/');
+  } else if (result.setId === LOOKUP_ID) {
+    backLabel = `Back to ${set?.kanji[0] ?? 'the kanji'}`;
+    leave = () => backTo(home);
+  } else if (set?.jlpt) {
+    const level = set.jlpt;
+    backLabel = `Back to ${level}`;
+    leave = () => backTo(`/kanji/level/${level}`);
+  } else if (set?.kana) backLabel = 'Back to group';
+
+  const el = h(
+    'div',
+    { class: 'done' },
+    h(
+      'header',
+      { class: 'done-head' },
+      seal(),
+      h(
+        'div',
+        {},
+        h('p', { class: 'done-title' }, set ? (set.jlpt ? `JLPT ${set.name}` : set.name) : 'Well done'),
+        h(
+          'p',
+          { class: 'note' },
+          quiz ? 'Quiz finished' : `Writing finished · ${result.mode === 'recall' ? 'recall' : 'trace'}`,
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'stats stats-5' },
+      stat(result.items, set?.kana ? 'items completed' : 'kanji completed'),
+      stat(result.attempts, quiz ? 'answers' : 'writing attempts'),
+      stat(result.fails, 'mistakes'),
+      stat(result.rounds, 'additional rounds'),
+      stat(formatDuration(result.time), 'active time'),
+    ),
+    section(
+      'Most retries',
+      result.worst.length
+        ? h(
+            'ul',
+            { class: 'worst' },
+            result.worst.map(([item, fails]) =>
+              h(
+                'li',
+                {},
+                [...item].length === 1 ? tile(item) : ja(item, 'span', { class: 'worst-item' }),
+                h(
+                  'span',
+                  { class: 'row-main' },
+                  h('b', {}, itemLabel(item)),
+                  h('small', {}, plural(fails, 'failed attempt')),
+                ),
+              ),
+            ),
+          )
+        : note('Everything was correct on the first attempt.'),
+    ),
+    h(
+      'div',
+      { class: 'btns btns-stack' },
+      next
+        ? button(`Next group (${next.name})`, {
+            variant: 'primary',
+            big: true,
+            block: true,
+            iconEnd: 'right',
+            onclick: again(next),
+          })
+        : null,
+      set
+        ? button(next ? 'Repeat group' : 'Study again', {
+            variant: next ? 'default' : 'primary',
+            big: !next,
+            block: true,
+            onclick: again(set),
+          })
+        : null,
+      button(backLabel, { block: true, onclick: leave }),
+    ),
+    result.support ? h('footer', { class: 'foot' }, supportNote()) : null,
+  );
+
+  return {
+    el,
+    title: 'Session complete',
+    jp: 'お疲れさま',
+    tab: result.setId === REVIEW_ID ? 'home' : result.setId === LOOKUP_ID ? 'dict' : set?.kana ? 'kana' : 'kanji',
+    up: home,
+    shown() {
+      if (!result.support) return;
+      // Asked for once per summary, not again when the screen is revisited.
+      result.support = false;
+      timer = window.setTimeout(supportSheet, 400);
+    },
+    dispose: () => clearTimeout(timer),
+  };
+}

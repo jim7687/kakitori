@@ -1,0 +1,615 @@
+/* A session: its own bar, then the writing board or the quiz. Nothing here scrolls while writing. */
+.practice {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  width: 100%;
+  max-width: 1080px;
+  height: 100%;
+  margin-inline: auto;
+}
+.p-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 0 4px;
+}
+.p-where {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 4px;
+}
+.p-label {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.p-count {
+  flex: none;
+  color: var(--mu);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+/* In a quiz nothing follows the count: it ends at the page edge, like the content under it. */
+.practice-quiz .p-where {
+  padding-right: 12px;
+}
+.p-meter {
+  height: 3px;
+  margin: 0 var(--g);
+  background: var(--sf2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.p-meter i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transform-origin: 0 50%;
+  transition: transform 0.4s var(--ease);
+}
+.p-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.p-body > .skeleton {
+  align-self: start;
+  padding: 24px var(--g);
+}
+.p-error {
+  display: grid;
+  place-self: center;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px;
+}
+
+/* --- writing */
+.w-view {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 0 10px;
+}
+.w-prompt {
+  display: grid;
+  gap: 2px;
+  padding: 0 var(--g);
+}
+.w-task {
+  color: var(--mu);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+.w-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+}
+.w-glyph {
+  flex: none;
+  min-width: 1em;
+  font: 600 3.25rem / 1.1 var(--fk);
+  text-align: center;
+}
+.w-glyph-hidden {
+  color: var(--mu);
+}
+.w-glyph-latin {
+  min-width: 1.6em;
+  font-size: 2rem;
+}
+.w-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.w-meaning {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 600 1.0625rem / 1.3 var(--fk);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.w-reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  max-height: 3em;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.w-reading small {
+  color: var(--oc);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.w-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.w-strip > span {
+  display: grid;
+  justify-items: center;
+  min-width: 30px;
+  padding: 2px 4px 3px;
+  border-radius: 4px;
+  font: 600 1.125rem / 1.25 var(--fk);
+}
+.w-strip :lang(ja) {
+  font-family: var(--fk);
+}
+.w-strip small {
+  color: var(--mu);
+  font: 400 0.6875rem / 1.2 var(--f);
+}
+.w-strip .current {
+  background: var(--acs);
+  box-shadow: inset 0 -2px 0 var(--ac);
+}
+.w-strip .done {
+  color: var(--ok);
+}
+.w-foot {
+  color: var(--mu);
+  font-size: 0.75rem;
+}
+
+/* The board with its line of feedback right under it, together in the middle of the space that is left.
+   The board is as large as that space allows and never closer than 24px to the screen edge, where the
+   system's own gestures begin. */
+.w-stage {
+  --line: 40px;
+  --side: min(100cqw, 100cqh - var(--line) - 4px);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 24px;
+  container-type: size;
+}
+.w-boardbox {
+  display: contents;
+}
+.board {
+  --op: 0.3;
+  width: var(--side);
+  height: var(--side);
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.board,
+.board * {
+  touch-action: none;
+}
+.board svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.board path,
+.board polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.b-guide path {
+  stroke: var(--ac);
+  stroke-width: 0.4;
+  stroke-dasharray: 2 2;
+  opacity: 0.5;
+}
+.b-tpl path {
+  stroke: var(--ink);
+  stroke-width: 5;
+  opacity: var(--op);
+}
+.b-num text {
+  fill: var(--mu);
+  font: 4.6px var(--f);
+}
+.b-cur path {
+  stroke: var(--ac);
+  stroke-width: 5;
+  opacity: 0.55;
+}
+.b-mark circle,
+.b-mark polygon {
+  fill: var(--ac);
+  stroke: var(--sf);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.b-ink path,
+.b-live polyline {
+  stroke: var(--ink);
+  stroke-width: 3.6;
+}
+.b-live .ink-bad {
+  stroke: var(--bad);
+  animation: ink-out 0.7s ease-in forwards;
+}
+.b-anim {
+  pointer-events: none;
+}
+.b-anim path {
+  stroke: var(--ac);
+  stroke-width: 4.6;
+}
+.hide-tpl .b-tpl,
+.hide-tpl .b-num,
+.hide-hint .b-cur,
+.hide-hint .b-mark {
+  display: none;
+}
+@keyframes ink-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.w-feedback,
+.q-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.w-feedback {
+  width: var(--side);
+  min-height: var(--line);
+}
+.w-msg,
+.q-msg {
+  flex: 1;
+  color: var(--mu);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.w-msg {
+  font-size: 0.875rem;
+}
+.w-msg[data-tone="ok"],
+.q-msg[data-tone="ok"] {
+  color: var(--ok);
+  font-weight: 700;
+}
+.w-msg[data-tone="bad"],
+.q-msg[data-tone="bad"] {
+  color: var(--bad);
+}
+.q-next {
+  flex: none;
+  min-width: 116px;
+  min-height: 48px;
+  font-size: 1rem;
+}
+/* Kept in the layout while hidden, so nothing moves when it appears. */
+.q-next[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+.w-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 var(--g);
+}
+/* When the character is written, Next stands where Hint and Mark correct were: two places wide, between
+   Undo and Info, which never move. */
+.w-next {
+  grid-column: span 2;
+  min-height: 56px;
+  font-size: 1rem;
+}
+.w-action {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 6px 2px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.w-action:active {
+  background: var(--sf2);
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .w-action:hover {
+    background: var(--sf2);
+  }
+}
+
+/* Landscape and wide windows: prompt, feedback and actions beside the board, centred on its height. */
+@media (min-aspect-ratio: 1 / 1) and (min-width: 560px) {
+  .w-view {
+    grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr);
+    gap: 10px 4px;
+    padding: 8px 0 12px;
+  }
+  .w-prompt {
+    grid-area: 2 / 1;
+    padding-right: 4px;
+  }
+  .w-main {
+    align-items: flex-start;
+  }
+  .w-meaning {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+  .w-reading {
+    max-height: 6em;
+  }
+  .w-stage {
+    display: contents;
+    container-type: normal;
+  }
+  .w-boardbox {
+    display: grid;
+    place-items: center;
+    grid-area: 1 / 2 / -1 / 3;
+    min-height: 0;
+    padding: 0 24px 0 12px;
+    container-type: size;
+  }
+  .board {
+    --side: min(100cqw, 100cqh);
+  }
+  .w-feedback {
+    grid-area: 3 / 1;
+    width: auto;
+    padding: 0 4px 0 var(--g);
+  }
+  .w-actions {
+    grid-area: 4 / 1;
+    padding: 0 4px 0 var(--g);
+  }
+}
+@media (min-aspect-ratio: 1 / 1) and (min-width: 560px) and (max-height: 420px) {
+  .w-view {
+    row-gap: 4px;
+    padding-block: 2px 6px;
+  }
+  .w-stage {
+    --line: 36px;
+  }
+  .w-action {
+    min-height: 48px;
+  }
+  .w-glyph {
+    font-size: 2.5rem;
+  }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .practice {
+    padding: 12px 0 24px;
+  }
+  .w-view {
+    column-gap: 20px;
+  }
+  .w-glyph {
+    font-size: 4.5rem;
+  }
+  .w-meaning {
+    font-size: 1.25rem;
+  }
+  .w-reading {
+    font-size: 1rem;
+  }
+}
+
+/* --- quiz */
+.q-view {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 14px var(--g) 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.q-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 176px;
+  padding: 20px 16px;
+  background: var(--sf);
+  border-radius: var(--r);
+  text-align: center;
+}
+.q-big {
+  font: 600 4.5rem / 1.15 var(--fk);
+}
+.q-big-text {
+  font-size: 1.875rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.q-big-word {
+  font-size: 2.75rem;
+}
+.q-card-answer .q-big {
+  font-size: 3.5rem;
+}
+.q-card-answer .q-big-word {
+  font-size: 2.5rem;
+}
+.q-meaning {
+  font: 600 1.0625rem / 1.35 var(--fk);
+  text-wrap: balance;
+}
+.q-sub {
+  color: var(--mu);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.q-question {
+  margin-top: 6px;
+  color: var(--mu);
+  font-size: 0.875rem;
+}
+.q-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.q-choices-glyph {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.choice-text {
+  flex: 1;
+  min-width: 0;
+}
+.choice-glyph {
+  justify-content: center;
+  min-height: 80px;
+}
+.choice-glyph .choice-text {
+  flex: 0 1 auto;
+  font: 600 2.375rem / 1.15 var(--fk);
+  text-align: center;
+}
+.choice kbd {
+  display: none;
+  place-items: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  color: var(--mu);
+  font: 500 0.75rem / 1 var(--f);
+}
+.choice-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.choice-glyph kbd,
+.choice-glyph .choice-mark {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.choice-glyph .choice-mark {
+  right: 8px;
+  left: auto;
+}
+.choice:active:not(:disabled) {
+  background: var(--sf2);
+}
+.choice:disabled {
+  opacity: 1;
+}
+.choice:disabled:not([data-state]) {
+  color: var(--mu);
+}
+.choice[data-state="ok"] {
+  background: color-mix(in srgb, var(--ok) 14%, var(--sf));
+  border-color: var(--ok);
+  animation: pop 0.25s ease-out;
+}
+.choice[data-state="ok"] .choice-mark {
+  color: var(--ok);
+}
+.choice[data-state="bad"] {
+  background: color-mix(in srgb, var(--bad) 12%, var(--sf));
+  border-color: var(--bad);
+  animation: nudge 0.3s ease-out;
+}
+.choice[data-state="bad"] .choice-mark {
+  color: var(--bad);
+}
+.q-feedback {
+  min-height: 52px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .choice kbd {
+    display: grid;
+  }
+  .choice:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--sf2) 60%, var(--sf));
+  }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .q-view {
+    align-content: center;
+    grid-template-rows: auto auto auto;
+    gap: 16px;
+  }
+  .q-card {
+    min-height: 220px;
+  }
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.02);
+  }
+}
+@keyframes nudge {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}

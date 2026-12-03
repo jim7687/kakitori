@@ -1,0 +1,1646 @@
+{
+ "kanji": [
+  {
+   "seed": 101,
+   "id": "jlpt-N5-1",
+   "item": "日",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "日",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Person",
+    "Book, Present",
+    "Day, Sun",
+    "Two, Two Radical (no. 7)"
+   ]
+  },
+  {
+   "seed": 102,
+   "id": "jlpt-N5-1",
+   "item": "日",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "Day, Sun, Japanにち / ひ",
+   "note": [
+    "にち / ひ",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "中",
+    "本",
+    "二",
+    "日"
+   ]
+  },
+  {
+   "seed": 103,
+   "id": "jlpt-N5-1",
+   "item": "日",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "日",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Day, Sun",
+    "Ten",
+    "In, Inside",
+    "Long, Leader"
+   ]
+  },
+  {
+   "seed": 104,
+   "id": "jlpt-N5-1",
+   "item": "日",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "Day, Sun, Japanにち / ひ",
+   "note": [
+    "にち / ひ",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "二",
+    "年",
+    "日",
+    "本"
+   ]
+  },
+  {
+   "seed": 105,
+   "id": "jlpt-N5-1",
+   "item": "人",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "人",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Book, Present",
+    "Year, Counter For Years",
+    "Person",
+    "Day, Sun"
+   ]
+  },
+  {
+   "seed": 106,
+   "id": "jlpt-N5-1",
+   "item": "人",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "人",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Two, Two Radical (no. 7)",
+    "Person",
+    "Book, Present",
+    "One, One Radical (no.1)"
+   ]
+  },
+  {
+   "seed": 107,
+   "id": "jlpt-N5-1",
+   "item": "人",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "Personじん / ひと",
+   "note": [
+    "じん / ひと",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "中",
+    "二",
+    "人",
+    "時"
+   ]
+  },
+  {
+   "seed": 108,
+   "id": "jlpt-N5-1",
+   "item": "人",
+   "pool": [
+    "日",
+    "一",
+    "国",
+    "人",
+    "年",
+    "大",
+    "十",
+    "二",
+    "本",
+    "中",
+    "長",
+    "出",
+    "三",
+    "時"
+   ],
+   "prompt": "人",
+   "note": [
+    "How is it read? (On’yomi / Kun’yomi)"
+   ],
+   "options": [
+    "じ / とき",
+    "しゅつ / で・る",
+    "に / ふた",
+    "じん / ひと"
+   ]
+  },
+  {
+   "seed": 109,
+   "id": "jlpt-N5-6",
+   "item": "白",
+   "pool": [
+    "万",
+    "毎",
+    "白",
+    "天",
+    "母",
+    "火",
+    "右",
+    "読",
+    "友",
+    "左",
+    "休",
+    "父",
+    "雨"
+   ],
+   "prompt": "Whiteはく / しろ",
+   "note": [
+    "はく / しろ",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "父",
+    "白",
+    "休",
+    "右"
+   ]
+  },
+  {
+   "seed": 110,
+   "id": "jlpt-N5-6",
+   "item": "白",
+   "pool": [
+    "万",
+    "毎",
+    "白",
+    "天",
+    "母",
+    "火",
+    "右",
+    "読",
+    "友",
+    "左",
+    "休",
+    "父",
+    "雨"
+   ],
+   "prompt": "白",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Heavens, Sky",
+    "Left",
+    "Right",
+    "White"
+   ]
+  },
+  {
+   "seed": 111,
+   "id": "jlpt-N5-6",
+   "item": "白",
+   "pool": [
+    "万",
+    "毎",
+    "白",
+    "天",
+    "母",
+    "火",
+    "右",
+    "読",
+    "友",
+    "左",
+    "休",
+    "父",
+    "雨"
+   ],
+   "prompt": "Whiteはく / しろ",
+   "note": [
+    "はく / しろ",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "白",
+    "休",
+    "毎",
+    "読"
+   ]
+  },
+  {
+   "seed": 112,
+   "id": "jlpt-N5-6",
+   "item": "白",
+   "pool": [
+    "万",
+    "毎",
+    "白",
+    "天",
+    "母",
+    "火",
+    "右",
+    "読",
+    "友",
+    "左",
+    "休",
+    "父",
+    "雨"
+   ],
+   "prompt": "白",
+   "note": [
+    "How is it read? (On’yomi / Kun’yomi)"
+   ],
+   "options": [
+    "てん / あめ",
+    "はく / しろ",
+    "さ / ひだり",
+    "う / あめ"
+   ]
+  },
+  {
+   "seed": 113,
+   "id": "jlpt-N1-83",
+   "item": "燿",
+   "pool": [
+    "燎",
+    "燿",
+    "瑶",
+    "眸",
+    "笙",
+    "綸",
+    "茉",
+    "菫",
+    "詢",
+    "諄",
+    "迪",
+    "頌",
+    "凜",
+    "熙"
+   ],
+   "prompt": "Shineよう / かがや・く",
+   "note": [
+    "よう / かがや・く",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "燿",
+    "瑶",
+    "笙",
+    "凜"
+   ]
+  },
+  {
+   "seed": 114,
+   "id": "jlpt-N1-83",
+   "item": "燿",
+   "pool": [
+    "燎",
+    "燿",
+    "瑶",
+    "眸",
+    "笙",
+    "綸",
+    "茉",
+    "菫",
+    "詢",
+    "諄",
+    "迪",
+    "頌",
+    "凜",
+    "熙"
+   ],
+   "prompt": "燿",
+   "note": [
+    "How is it read? (On’yomi / Kun’yomi)"
+   ],
+   "options": [
+    "しゅん / くど・い",
+    "き / たのし・む",
+    "よう / かがや・く",
+    "じゅん / はか・る"
+   ]
+  },
+  {
+   "seed": 115,
+   "id": "jlpt-N1-83",
+   "item": "燿",
+   "pool": [
+    "燎",
+    "燿",
+    "瑶",
+    "眸",
+    "笙",
+    "綸",
+    "茉",
+    "菫",
+    "詢",
+    "諄",
+    "迪",
+    "頌",
+    "凜",
+    "熙"
+   ],
+   "prompt": "燿",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Thread, Silk Cloth",
+    "Shine",
+    "Beautiful As A Jewel",
+    "Jasmine"
+   ]
+  },
+  {
+   "seed": 116,
+   "id": "jlpt-N1-83",
+   "item": "燿",
+   "pool": [
+    "燎",
+    "燿",
+    "瑶",
+    "眸",
+    "笙",
+    "綸",
+    "茉",
+    "菫",
+    "詢",
+    "諄",
+    "迪",
+    "頌",
+    "凜",
+    "熙"
+   ],
+   "prompt": "Shineよう / かがや・く",
+   "note": [
+    "よう / かがや・く",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "燿",
+    "熙",
+    "笙",
+    "頌"
+   ]
+  },
+  {
+   "seed": 117,
+   "id": "jlpt-N3-10",
+   "item": "消",
+   "pool": [
+    "難",
+    "優",
+    "夫",
+    "収",
+    "断",
+    "石",
+    "違",
+    "消",
+    "神",
+    "番",
+    "規",
+    "術",
+    "備",
+    "宅",
+    "害"
+   ],
+   "prompt": "消",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Husband, Man",
+    "Extinguish, Blow Out",
+    "Harm, Injury",
+    "Home, House"
+   ]
+  },
+  {
+   "seed": 118,
+   "id": "jlpt-N3-10",
+   "item": "消",
+   "pool": [
+    "難",
+    "優",
+    "夫",
+    "収",
+    "断",
+    "石",
+    "違",
+    "消",
+    "神",
+    "番",
+    "規",
+    "術",
+    "備",
+    "宅",
+    "害"
+   ],
+   "prompt": "消",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Gods, Mind",
+    "Standard, Measure",
+    "Extinguish, Blow Out",
+    "Tenderness, Excel"
+   ]
+  },
+  {
+   "seed": 119,
+   "id": "jlpt-N3-10",
+   "item": "消",
+   "pool": [
+    "難",
+    "優",
+    "夫",
+    "収",
+    "断",
+    "石",
+    "違",
+    "消",
+    "神",
+    "番",
+    "規",
+    "術",
+    "備",
+    "宅",
+    "害"
+   ],
+   "prompt": "Extinguish, Blow Out, Turn Offしょう / け・す",
+   "note": [
+    "しょう / け・す",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "番",
+    "優",
+    "備",
+    "消"
+   ]
+  },
+  {
+   "seed": 120,
+   "id": "jlpt-N3-10",
+   "item": "消",
+   "pool": [
+    "難",
+    "優",
+    "夫",
+    "収",
+    "断",
+    "石",
+    "違",
+    "消",
+    "神",
+    "番",
+    "規",
+    "術",
+    "備",
+    "宅",
+    "害"
+   ],
+   "prompt": "Extinguish, Blow Out, Turn Offしょう / け・す",
+   "note": [
+    "しょう / け・す",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "難",
+    "石",
+    "夫",
+    "消"
+   ]
+  },
+  {
+   "seed": 121,
+   "id": "jlpt-N2-25",
+   "item": "符",
+   "pool": [
+    "枯",
+    "涼",
+    "舟",
+    "貝",
+    "符",
+    "憎",
+    "皿",
+    "肯",
+    "燥",
+    "畜",
+    "挟",
+    "曇",
+    "滴",
+    "伺"
+   ],
+   "prompt": "符",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Parch, Dry Up",
+    "Token, Sign",
+    "Cloudy Weather, Cloud Up",
+    "Agreement, Consent"
+   ]
+  },
+  {
+   "seed": 122,
+   "id": "jlpt-N2-25",
+   "item": "符",
+   "pool": [
+    "枯",
+    "涼",
+    "舟",
+    "貝",
+    "符",
+    "憎",
+    "皿",
+    "肯",
+    "燥",
+    "畜",
+    "挟",
+    "曇",
+    "滴",
+    "伺"
+   ],
+   "prompt": "Token, Sign, Markふ / –",
+   "note": [
+    "ふ / –",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "燥",
+    "符",
+    "滴",
+    "皿"
+   ]
+  },
+  {
+   "seed": 123,
+   "id": "jlpt-N2-25",
+   "item": "符",
+   "pool": [
+    "枯",
+    "涼",
+    "舟",
+    "貝",
+    "符",
+    "憎",
+    "皿",
+    "肯",
+    "燥",
+    "畜",
+    "挟",
+    "曇",
+    "滴",
+    "伺"
+   ],
+   "prompt": "Token, Sign, Markふ / –",
+   "note": [
+    "ふ / –",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "曇",
+    "符",
+    "滴",
+    "枯"
+   ]
+  },
+  {
+   "seed": 124,
+   "id": "jlpt-N2-25",
+   "item": "符",
+   "pool": [
+    "枯",
+    "涼",
+    "舟",
+    "貝",
+    "符",
+    "憎",
+    "皿",
+    "肯",
+    "燥",
+    "畜",
+    "挟",
+    "曇",
+    "滴",
+    "伺"
+   ],
+   "prompt": "Token, Sign, Markふ / –",
+   "note": [
+    "ふ / –",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "肯",
+    "挟",
+    "符",
+    "曇"
+   ]
+  },
+  {
+   "seed": 125,
+   "id": "tiny",
+   "item": "日",
+   "pool": [
+    "日",
+    "本"
+   ],
+   "prompt": "Day, Sun, Japanにち / ひ",
+   "note": [
+    "にち / ひ",
+    "Which kanji matches this?"
+   ],
+   "options": [
+    "日",
+    "廊",
+    "本",
+    "竄"
+   ]
+  },
+  {
+   "seed": 126,
+   "id": "tiny",
+   "item": "本",
+   "pool": [
+    "日",
+    "本"
+   ],
+   "prompt": "本",
+   "note": [
+    "How is it read? (On’yomi / Kun’yomi)"
+   ],
+   "options": [
+    "しょう / くす",
+    "にち / ひ",
+    "ほん / もと",
+    "まん / よろず"
+   ]
+  },
+  {
+   "seed": 127,
+   "id": "tiny",
+   "item": "日",
+   "pool": [
+    "日",
+    "本"
+   ],
+   "prompt": "日",
+   "note": [
+    "What does this kanji mean?"
+   ],
+   "options": [
+    "Give An Order, Sprout Forth",
+    "Day, Sun",
+    "Excellence",
+    "Book, Present"
+   ]
+  },
+  {
+   "seed": 128,
+   "id": "tiny",
+   "item": "本",
+   "pool": [
+    "日",
+    "本"
+   ],
+   "prompt": "本",
+   "note": [
+    "How is it read? (On’yomi / Kun’yomi)"
+   ],
+   "options": [
+    "ほん / もと",
+    "はく / こま",
+    "にち / ひ",
+    "おう / さくら"
+   ]
+  }
+ ],
+ "kana": [
+  {
+   "seed": 129,
+   "id": "kana-h-0",
+   "kdir": "mix",
+   "item": "あ",
+   "pool": [
+    "あ",
+    "い",
+    "う",
+    "え",
+    "お"
+   ],
+   "script": "h",
+   "prompt": "あ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "u",
+    "i",
+    "e",
+    "a"
+   ]
+  },
+  {
+   "seed": 130,
+   "id": "kana-h-0",
+   "kdir": "k2r",
+   "item": "あ",
+   "pool": [
+    "あ",
+    "い",
+    "う",
+    "え",
+    "お"
+   ],
+   "script": "h",
+   "prompt": "あ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "o",
+    "u",
+    "a",
+    "e"
+   ]
+  },
+  {
+   "seed": 131,
+   "id": "kana-h-0",
+   "kdir": "r2k",
+   "item": "あ",
+   "pool": [
+    "あ",
+    "い",
+    "う",
+    "え",
+    "お"
+   ],
+   "script": "h",
+   "prompt": "a",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "う",
+    "お",
+    "え",
+    "あ"
+   ]
+  },
+  {
+   "seed": 132,
+   "id": "kana-h-9",
+   "kdir": "mix",
+   "item": "ん",
+   "pool": [
+    "わ",
+    "を",
+    "ん"
+   ],
+   "script": "h",
+   "prompt": "ん",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "wo",
+    "ho",
+    "wa",
+    "n"
+   ]
+  },
+  {
+   "seed": 133,
+   "id": "kana-h-9",
+   "kdir": "k2r",
+   "item": "ん",
+   "pool": [
+    "わ",
+    "を",
+    "ん"
+   ],
+   "script": "h",
+   "prompt": "ん",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "n",
+    "ru",
+    "wo",
+    "wa"
+   ]
+  },
+  {
+   "seed": 134,
+   "id": "kana-h-9",
+   "kdir": "r2k",
+   "item": "ん",
+   "pool": [
+    "わ",
+    "を",
+    "ん"
+   ],
+   "script": "h",
+   "prompt": "n",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "い",
+    "を",
+    "ん",
+    "わ"
+   ]
+  },
+  {
+   "seed": 135,
+   "id": "kana-h-12",
+   "kdir": "mix",
+   "item": "ぴ",
+   "pool": [
+    "ぱ",
+    "ぴ",
+    "ぷ",
+    "ぺ",
+    "ぽ"
+   ],
+   "script": "h",
+   "prompt": "ぴ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "pu",
+    "pa",
+    "pi",
+    "pe"
+   ]
+  },
+  {
+   "seed": 136,
+   "id": "kana-h-12",
+   "kdir": "k2r",
+   "item": "ぴ",
+   "pool": [
+    "ぱ",
+    "ぴ",
+    "ぷ",
+    "ぺ",
+    "ぽ"
+   ],
+   "script": "h",
+   "prompt": "ぴ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "pu",
+    "pi",
+    "pa",
+    "pe"
+   ]
+  },
+  {
+   "seed": 137,
+   "id": "kana-h-12",
+   "kdir": "r2k",
+   "item": "ぴ",
+   "pool": [
+    "ぱ",
+    "ぴ",
+    "ぷ",
+    "ぺ",
+    "ぽ"
+   ],
+   "script": "h",
+   "prompt": "pi",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "ぽ",
+    "ぴ",
+    "ぷ",
+    "ぺ"
+   ]
+  },
+  {
+   "seed": 138,
+   "id": "kana-h-13",
+   "kdir": "mix",
+   "item": "しょ",
+   "pool": [
+    "きゃ",
+    "きゅ",
+    "きょ",
+    "しゃ",
+    "しゅ",
+    "しょ",
+    "ちゃ",
+    "ちゅ",
+    "ちょ",
+    "にゃ",
+    "にゅ",
+    "にょ"
+   ],
+   "script": "h",
+   "prompt": "しょ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "sho",
+    "nyu",
+    "nya",
+    "cha"
+   ]
+  },
+  {
+   "seed": 139,
+   "id": "kana-h-13",
+   "kdir": "k2r",
+   "item": "しょ",
+   "pool": [
+    "きゃ",
+    "きゅ",
+    "きょ",
+    "しゃ",
+    "しゅ",
+    "しょ",
+    "ちゃ",
+    "ちゅ",
+    "ちょ",
+    "にゃ",
+    "にゅ",
+    "にょ"
+   ],
+   "script": "h",
+   "prompt": "しょ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "sha",
+    "sho",
+    "chu",
+    "nyo"
+   ]
+  },
+  {
+   "seed": 140,
+   "id": "kana-h-13",
+   "kdir": "r2k",
+   "item": "しょ",
+   "pool": [
+    "きゃ",
+    "きゅ",
+    "きょ",
+    "しゃ",
+    "しゅ",
+    "しょ",
+    "ちゃ",
+    "ちゅ",
+    "ちょ",
+    "にゃ",
+    "にゅ",
+    "にょ"
+   ],
+   "script": "h",
+   "prompt": "sho",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "ちゃ",
+    "しょ",
+    "ちょ",
+    "きゅ"
+   ]
+  },
+  {
+   "seed": 141,
+   "id": "kana-h-16",
+   "kdir": "mix",
+   "item": "やま",
+   "pool": [
+    "ねこ",
+    "いぬ",
+    "はな",
+    "やま",
+    "かわ",
+    "あめ",
+    "そら",
+    "うみ",
+    "みず",
+    "くち",
+    "みみ",
+    "ほん"
+   ],
+   "script": "h",
+   "prompt": "mountain",
+   "note": [
+    "Which word means this?"
+   ],
+   "options": [
+    "やま",
+    "みみ",
+    "ねこ",
+    "かわ"
+   ]
+  },
+  {
+   "seed": 142,
+   "id": "kana-h-16",
+   "kdir": "k2r",
+   "item": "やま",
+   "pool": [
+    "ねこ",
+    "いぬ",
+    "はな",
+    "やま",
+    "かわ",
+    "あめ",
+    "そら",
+    "うみ",
+    "みず",
+    "くち",
+    "みみ",
+    "ほん"
+   ],
+   "script": "h",
+   "prompt": "やま",
+   "note": [
+    "What does this word mean?"
+   ],
+   "options": [
+    "dog",
+    "mountain",
+    "rain",
+    "flower"
+   ]
+  },
+  {
+   "seed": 143,
+   "id": "kana-h-16",
+   "kdir": "r2k",
+   "item": "やま",
+   "pool": [
+    "ねこ",
+    "いぬ",
+    "はな",
+    "やま",
+    "かわ",
+    "あめ",
+    "そら",
+    "うみ",
+    "みず",
+    "くち",
+    "みみ",
+    "ほん"
+   ],
+   "script": "h",
+   "prompt": "mountain",
+   "note": [
+    "Which word means this?"
+   ],
+   "options": [
+    "みず",
+    "くち",
+    "そら",
+    "やま"
+   ]
+  },
+  {
+   "seed": 144,
+   "id": "kana-h-18",
+   "kdir": "mix",
+   "item": "ありがとう",
+   "pool": [
+    "ありがとう",
+    "こんにちは",
+    "おはよう",
+    "さようなら",
+    "すみません",
+    "おやすみ",
+    "いただきます",
+    "ごちそうさま"
+   ],
+   "script": "h",
+   "prompt": "ありがとう",
+   "note": [
+    "What does this word mean?"
+   ],
+   "options": [
+    "thanks for the meal (before eating)",
+    "good morning",
+    "good night",
+    "thank you"
+   ]
+  },
+  {
+   "seed": 145,
+   "id": "kana-h-18",
+   "kdir": "k2r",
+   "item": "ありがとう",
+   "pool": [
+    "ありがとう",
+    "こんにちは",
+    "おはよう",
+    "さようなら",
+    "すみません",
+    "おやすみ",
+    "いただきます",
+    "ごちそうさま"
+   ],
+   "script": "h",
+   "prompt": "ありがとう",
+   "note": [
+    "What does this word mean?"
+   ],
+   "options": [
+    "hello",
+    "thank you",
+    "excuse me; sorry",
+    "thanks for the meal (before eating)"
+   ]
+  },
+  {
+   "seed": 146,
+   "id": "kana-h-18",
+   "kdir": "r2k",
+   "item": "ありがとう",
+   "pool": [
+    "ありがとう",
+    "こんにちは",
+    "おはよう",
+    "さようなら",
+    "すみません",
+    "おやすみ",
+    "いただきます",
+    "ごちそうさま"
+   ],
+   "script": "h",
+   "prompt": "thank you",
+   "note": [
+    "Which word means this?"
+   ],
+   "options": [
+    "ごちそうさま",
+    "こんにちは",
+    "ありがとう",
+    "おはよう"
+   ]
+  },
+  {
+   "seed": 147,
+   "id": "kana-k-0",
+   "kdir": "mix",
+   "item": "オ",
+   "pool": [
+    "ア",
+    "イ",
+    "ウ",
+    "エ",
+    "オ"
+   ],
+   "script": "k",
+   "prompt": "オ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "u",
+    "o",
+    "a",
+    "i"
+   ]
+  },
+  {
+   "seed": 148,
+   "id": "kana-k-0",
+   "kdir": "k2r",
+   "item": "オ",
+   "pool": [
+    "ア",
+    "イ",
+    "ウ",
+    "エ",
+    "オ"
+   ],
+   "script": "k",
+   "prompt": "オ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "o",
+    "e",
+    "a",
+    "u"
+   ]
+  },
+  {
+   "seed": 149,
+   "id": "kana-k-0",
+   "kdir": "r2k",
+   "item": "オ",
+   "pool": [
+    "ア",
+    "イ",
+    "ウ",
+    "エ",
+    "オ"
+   ],
+   "script": "k",
+   "prompt": "o",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "ア",
+    "オ",
+    "ウ",
+    "イ"
+   ]
+  },
+  {
+   "seed": 150,
+   "id": "kana-k-14",
+   "kdir": "mix",
+   "item": "ヒョ",
+   "pool": [
+    "ヒャ",
+    "ヒュ",
+    "ヒョ",
+    "ミャ",
+    "ミュ",
+    "ミョ",
+    "リャ",
+    "リュ",
+    "リョ"
+   ],
+   "script": "k",
+   "prompt": "hyo",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "ヒョ",
+    "ミョ",
+    "ミャ",
+    "リョ"
+   ]
+  },
+  {
+   "seed": 151,
+   "id": "kana-k-14",
+   "kdir": "k2r",
+   "item": "ヒョ",
+   "pool": [
+    "ヒャ",
+    "ヒュ",
+    "ヒョ",
+    "ミャ",
+    "ミュ",
+    "ミョ",
+    "リャ",
+    "リュ",
+    "リョ"
+   ],
+   "script": "k",
+   "prompt": "ヒョ",
+   "note": [
+    "How is this kana read?"
+   ],
+   "options": [
+    "hyu",
+    "hyo",
+    "ryo",
+    "hya"
+   ]
+  },
+  {
+   "seed": 152,
+   "id": "kana-k-14",
+   "kdir": "r2k",
+   "item": "ヒョ",
+   "pool": [
+    "ヒャ",
+    "ヒュ",
+    "ヒョ",
+    "ミャ",
+    "ミュ",
+    "ミョ",
+    "リャ",
+    "リュ",
+    "リョ"
+   ],
+   "script": "k",
+   "prompt": "hyo",
+   "note": [
+    "Which kana makes this sound?"
+   ],
+   "options": [
+    "ミャ",
+    "ヒョ",
+    "ヒュ",
+    "リャ"
+   ]
+  },
+  {
+   "seed": 153,
+   "id": "kana-k-16",
+   "kdir": "mix",
+   "item": "バス",
+   "pool": [
+    "パン",
+    "バス",
+    "ペン",
+    "テレビ",
+    "ホテル",
+    "カメラ",
+    "ピアノ",
+    "トマト",
+    "ゲーム",
+    "ケーキ"
+   ],
+   "script": "k",
+   "prompt": "バス",
+   "note": [
+    "What does this word mean?"
+   ],
+   "options": [
+    "cake",
+    "pen",
+    "bus",
+    "game"
+   ]
+  },
+  {
+   "seed": 154,
+   "id": "kana-k-16",
+   "kdir": "k2r",
+   "item": "バス",
+   "pool": [
+    "パン",
+    "バス",
+    "ペン",
+    "テレビ",
+    "ホテル",
+    "カメラ",
+    "ピアノ",
+    "トマト",
+    "ゲーム",
+    "ケーキ"
+   ],
+   "script": "k",
+   "prompt": "バス",
+   "note": [
+    "What does this word mean?"
+   ],
+   "options": [
+    "television",
+    "bus",
+    "cake",
+    "tomato"
+   ]
+  },
+  {
+   "seed": 155,
+   "id": "kana-k-16",
+   "kdir": "r2k",
+   "item": "バス",
+   "pool": [
+    "パン",
+    "バス",
+    "ペン",
+    "テレビ",
+    "ホテル",
+    "カメラ",
+    "ピアノ",
+    "トマト",
+    "ゲーム",
+    "ケーキ"
+   ],
+   "script": "k",
+   "prompt": "bus",
+   "note": [
+    "Which word means this?"
+   ],
+   "options": [
+    "ピアノ",
+    "ケーキ",
+    "バス",
+    "ホテル"
+   ]
+  },
+  {
+   "seed": 156,
+   "id": "kana-k-17",
+   "kdir": "mix",
+   "item": "シャツ",
+   "pool": [
+    "コーヒー",
+    "ジュース",
+    "アイス",
+    "ノート",
+    "タクシー",
+    "レストラン",
+    "スマホ",
+    "パソコン",
+    "ニュース",
+    "シャツ"
+   ],
+   "script": "k",
+   "prompt": "shirt",
+   "note": [
+    "Which word means this?"
+   ],
+   "options": [
+    "シャツ",
+    "レストラン",
+    "ノート",
+    "タクシー"
+   ]
+  },
+  {
+   "seed": 157,
+   "id": "kana-k-17",
+   "kdir": "k2r",
+   "item": "シャツ",
+   "pool": [
+    "コーヒー",
+    "ジュース",
+    "アイス",
+    "ノート",
+    "タクシー",
+    "レストラン",
+    "スマホ",
+    "パソコン",
+    "ニュース",
+    "シャツ"
+   ],
+   "script": "k",
+   "prompt": "シャツ",
+   "note": [
+    "What does this word mean?"
+   ],
+   "options": [
+    "coffee",
+    "shirt",
+    "computer",
+    "restaurant"
+   ]
+  },
+  {
+   "seed": 158,
+   "id": "kana-k-17",
+   "kdir": "r2k",
+   "item": "シャツ",
+   "pool": [
+    "コーヒー",
+    "ジュース",
+    "アイス",
+    "ノート",
+    "タクシー",
+    "レストラン",
+    "スマホ",
+    "パソコン",
+    "ニュース",
+    "シャツ"
+   ],
+   "script": "k",
+   "prompt": "shirt",
+   "note": [
+    "Which word means this?"
+   ],
+   "options": [
+    "シャツ",
+    "ニュース",
+    "コーヒー",
+    "ジュース"
+   ]
+  }
+ ]
+}
