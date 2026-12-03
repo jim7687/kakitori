@@ -237,6 +237,36 @@
   flex: 1 1 200px;
   font-size: 0.875rem;
 }
+/* Install: the app's mark, what installing gives, and the two answers. */
+.install-slot:empty {
+  display: none;
+}
+.install {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+}
+.install-icon {
+  border-radius: 50%;
+}
+.install-text {
+  display: grid;
+  gap: 2px;
+}
+.install-text small {
+  color: var(--mu);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.install .btns {
+  grid-column: 1 / -1;
+}
+/* An icon named inside a sentence ("tap Share [icon]"). */
+.inline-icon {
+  display: inline-grid;
+  vertical-align: -0.2em;
+}
 .kanji-list {
   display: grid;
   gap: 8px;
@@ -299,7 +329,15 @@
 }
 .dict-intro {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+/* Words for this user arrive from the dictionary a moment after the screen; until then it takes no room. */
+.dict-suggest:empty {
+  display: none;
+}
+.dict-intro .sec {
+  margin-top: 8px;
 }
 .wrow {
   display: grid;
@@ -364,6 +402,12 @@
   display: block;
   color: var(--mu);
   font-size: 0.75rem;
+}
+/* What the dictionary adds to a sense: a remark on its use, where the word comes from, related words. */
+.senses .sense-note {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 /* --- kana */

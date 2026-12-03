@@ -1,0 +1,101 @@
+// What changed in each release, in the words of someone using the app. After an update the newest entry is
+// shown once; Settings keeps the whole list.
+//
+// For a new release: put its entry at the top, with the version from package.json.
+
+import { deviceFact, setDeviceFact } from '../core/device';
+import { h } from '../core/dom';
+import { button } from '../ui/kit';
+import { openSheet } from '../ui/sheet';
+
+export interface Release {
+  version: string;
+  /** What is new, most noticeable first. Plain sentences, no jargon. */
+  items: string[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    version: '2.1.0',
+    items: [
+      'The whole dictionary: more than 200,000 words instead of 33,000, each with all of its meanings. It works offline like everything else.',
+      'The dictionary opens with the kanji you are studying (due for review, missed, or next in your set) and with words written with them.',
+      'Updates show how far their download is, and afterwards what changed.',
+      'An Install button that installs the app where the browser allows it.',
+      'Sliders can be held anywhere along their length, not only on the knob.',
+      'The tabs at the bottom no longer add steps to Back.',
+      'The status bar follows the theme you choose in the app.',
+      'Double taps no longer zoom the page.',
+      'Sharp app icons.',
+    ],
+  },
+  {
+    version: '2.0.0',
+    items: [
+      'Rebuilt to behave like an app on a phone: tabs at the bottom, real Back navigation, writing on the whole screen.',
+      'Works offline from the first visit, fonts and dictionary included.',
+      'Starts several times faster and downloads far less.',
+    ],
+  },
+];
+
+/** -1, 0 or 1 as `a` is older than, the same as, or newer than `b` ("2.10.0" is newer than "2.9.3"). */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const pb = b.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+export function showWhatsNew(releases: Release[] = RELEASES.slice(0, 1)): void {
+  const [newest] = releases;
+  if (!newest) return;
+  const sheet = openSheet({
+    title: releases.length > 1 ? 'What’s new' : `What’s new in ${newest.version.replace(/\.0$/, '')}`,
+    // It may open by itself after an update: no history entry then (see ui/sheet.ts).
+    history: false,
+    content: [
+      releases.map((release) => [
+        releases.length > 1 ? h('h3', { class: 'news-version' }, `Version ${release.version}`) : null,
+        h(
+          'ul',
+          { class: 'news' },
+          release.items.map((item) => h('li', {}, item)),
+        ),
+      ]),
+      h(
+        'div',
+        { class: 'btns btns-stack' },
+        button('Got it', { variant: 'primary', block: true, onclick: () => sheet.close() }),
+      ),
+    ],
+  });
+}
+
+/**
+ * Call once the app is on screen. After an update, shows what is new since the version that ran here last.
+ * @param returning this device had progress before this start (someone new has nothing to compare with)
+ */
+export function announceRelease(returning: boolean): void {
+  const last = deviceFact('version');
+  if (last === __APP_VERSION__) return;
+  setDeviceFact('version', __APP_VERSION__);
+  // Releases before 2.1 did not record which version ran, so progress on the device stands in for it.
+  if (typeof last !== 'string' && !returning) return;
+  const since = RELEASES.filter(
+    (release) =>
+      compareVersions(release.version, __APP_VERSION__) <= 0 &&
+      (typeof last !== 'string'
+        ? release.version === RELEASES[0]?.version
+        : compareVersions(release.version, last) > 0),
+  );
+  if (!since.length) return;
+  // Not on top of a writing session that a reload has just put back.
+  window.setTimeout(() => {
+    if (document.documentElement.dataset.mode !== 'focus' && !document.querySelector('dialog[open]'))
+      showWhatsNew(since);
+  }, 600);
+}

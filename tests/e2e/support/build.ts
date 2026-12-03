@@ -14,5 +14,7 @@ export default function build(): void {
       [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'],
       { cwd: ROOT, env: { ...process.env, KK_BUILD: BUILD_NAME[key] }, stdio: 'inherit' },
     );
+    // The same last step as `npm run build`: file sizes into the worker, and the offline check.
+    execFileSync(process.execPath, [join(ROOT, 'tools/finish-build.mjs'), dir], { cwd: ROOT, stdio: 'pipe' });
   }
 }

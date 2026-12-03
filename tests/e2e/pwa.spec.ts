@@ -217,20 +217,49 @@ test('a new release waits for the user, then one tap applies it', async ({ page,
   await page.reload();
   await ready(page);
   expect(await build(page)).toContain(BUILD_NAME.a);
-  await expect(page.getByText('A new version of Kakitori is ready.')).toBeVisible();
+  await expect(page.getByText('A new version of Kakitori is ready')).toBeVisible();
 
   // Still the old release, and it stays that way through another start.
   await page.reload();
   await ready(page);
   expect(await build(page)).toContain(BUILD_NAME.a);
-  await expect(page.getByText('A new version of Kakitori is ready.')).toBeVisible();
+  await expect(page.getByText('A new version of Kakitori is ready')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Reload' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
   await expect.poll(() => build(page)).toContain(BUILD_NAME.b);
   await ready(page);
   await visit(page, '/settings');
   await expect(page.getByText('Works offline')).toBeVisible();
-  await expect(page.getByText('Reload to update')).toHaveCount(0);
+  await expect(page.getByText('Restart to update')).toHaveCount(0);
+});
+
+test('a new release shows itself while it downloads, with how far it is', async ({ page, site }) => {
+  await openApp(page, site);
+  await saved(page);
+
+  // The new release arrives slowly enough to be watched.
+  site.serve(BUILDS.b);
+  site.slow(/^(assets\/|index\.html)/, 700);
+  await page.reload();
+  await ready(page);
+  const card = page.locator('.update');
+  await expect(card).toContainText('Downloading a new version');
+  const bar = card.getByRole('progressbar');
+  await expect(bar).toBeVisible();
+  // The worker says how much has arrived; the bar names the figure and ends at all of it.
+  await expect
+    .poll(async () => Number(await bar.getAttribute('aria-valuenow')), { timeout: 20_000 })
+    .toBeGreaterThan(0);
+  site.slow(null);
+  await expect(card).toContainText('A new version of Kakitori is ready', { timeout: 20_000 });
+  expect(await build(page)).toContain(BUILD_NAME.a);
+
+  // "Later" puts the card away for this start; Settings keeps the offer.
+  await card.getByRole('button', { name: 'Later' }).click();
+  await expect(card).toBeHidden();
+  await visit(page, '/settings');
+  await page.getByRole('button', { name: /Restart to update/ }).click();
+  await expect.poll(() => build(page)).toContain(BUILD_NAME.b);
 });
 
 test('a new release does not interrupt a writing session', async ({ page, site }) => {
@@ -248,13 +277,13 @@ test('a new release does not interrupt a writing session', async ({ page, site }
     await registration.update();
   });
   await page.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting !== null);
-  // Long enough for the notice to have appeared if it were going to.
+  // Long enough for the card to have come up if it were going to: it is there, and kept out of sight.
   await page.waitForTimeout(1500);
-  await expect(page.getByText('A new version of Kakitori is ready.')).toHaveCount(0);
+  await expect(page.getByText('A new version of Kakitori is ready')).toBeHidden();
   expect(await build(page)).toContain(BUILD_NAME.a);
 
   await page.getByRole('button', { name: /^Close/ }).click();
-  await expect(page.getByText('A new version of Kakitori is ready.')).toBeVisible();
+  await expect(page.getByText('A new version of Kakitori is ready')).toBeVisible();
 });
 
 test('another tab is told to reload when a release was applied elsewhere', async ({ page, context, site }) => {
@@ -266,12 +295,12 @@ test('another tab is told to reload when a release was applied elsewhere', async
   site.serve(BUILDS.b);
   await page.reload();
   await ready(page);
-  await page.getByRole('button', { name: 'Reload' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
   await expect.poll(() => build(page)).toContain(BUILD_NAME.b);
 
-  await expect(other.getByText('Kakitori was updated. Reload to finish.')).toBeVisible();
+  await expect(other.getByText('Kakitori was updated')).toBeVisible();
   expect(await build(other)).toContain(BUILD_NAME.a);
-  await other.getByRole('button', { name: 'Reload' }).click();
+  await other.getByRole('button', { name: 'Restart' }).click();
   await expect.poll(() => build(other)).toContain(BUILD_NAME.b);
 });
 

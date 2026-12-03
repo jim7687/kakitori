@@ -151,6 +151,128 @@ test('the dictionary: words by rōmaji, kana, kanji and English, and the way bac
   await expect(page.getByText('No words found.')).toBeVisible();
 });
 
+test('the dictionary starts from what is being studied', async ({ page, site }) => {
+  // 本 was written wrongly; the other kanji of the set have not been practised yet.
+  await seed(page, someProgress());
+  await openApp(page, site, '/dict?t=kanji');
+  const panel = page.locator('#dict-panel');
+  const rows = panel.locator('.rows li');
+
+  await expect(panel.getByRole('heading', { name: 'From your studies' })).toBeVisible();
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText('本');
+  await expect(rows.first()).toContainText('Missed lately');
+  await expect(rows.nth(1)).toContainText('日');
+  await expect(rows.nth(1)).toContainText('Next in your set');
+  await rows.first().locator('a').click();
+  await expect(page.locator('.kcard-glyph')).toHaveText('本');
+  await page.goBack();
+
+  // Words written with those kanji, from the dictionary itself. Each leads to its word.
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(panel.getByRole('heading', { name: 'Words with kanji you are studying' })).toBeVisible();
+  await expect(rows).toHaveCount(6);
+  const heads = await rows.locator('.wrow-head b').allTextContents();
+  for (const head of heads) expect(head).toMatch(/[日本語学校]/);
+  expect(new Set(heads).size).toBe(6);
+  await rows.first().locator('a').click();
+  await expect(title(page)).toContainText('Word');
+  await expect(page.locator('.word-main')).toHaveText(heads[0]!);
+  await page.goBack();
+
+  // A search takes their place, and an empty box brings them back.
+  const box = page.getByRole('searchbox');
+  await box.fill('mizu');
+  await expect(rows.first()).toContainText('水');
+  await expect(panel.getByRole('heading')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(panel.getByRole('heading', { name: 'Words with kanji you are studying' })).toBeVisible();
+  await expect(rows).toHaveCount(6);
+});
+
+test('the dictionary suggests nothing to someone who has not studied anything yet', async ({ page, site }) => {
+  await seed(page, emptyState());
+  await openApp(page, site, '/dict?t=words');
+  const panel = page.locator('#dict-panel');
+  const box = page.getByRole('searchbox');
+  await expect(panel).toContainText(/more than \d{3},000 words/);
+  // Once the dictionary has answered a search it is loaded; there is still nothing it would offer.
+  await box.fill('mizu');
+  await expect(panel.locator('.rows li').first()).toContainText('水');
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(panel).toContainText(/more than \d{3},000 words/);
+  await expect(panel.locator('.rows')).toHaveCount(0);
+  await expect(panel.getByRole('heading')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Kanji' }).click();
+  await expect(panel).toContainText('Find single kanji');
+  await expect(panel.locator('.rows')).toHaveCount(0);
+  await expect(panel.getByRole('heading')).toHaveCount(0);
+});
+
+test('the first time over a poor connection, the dictionary says how far it is', async ({ page, site }) => {
+  await seed(page, emptyState());
+  // Three of its seven parts arrive at once; the other four take their time.
+  site.slow(/assets\/0[3-6]-[^/]*\.txt$/, 1500);
+  await openApp(page, site, '/dict?t=words');
+  await page.getByRole('searchbox').fill('mizu');
+  const status = page.locator('#dict-panel [role=status]');
+  // Somewhere between nothing and all of it.
+  await expect(status).toContainText(/Loading the dictionary… [1-9]\d?%/);
+  await expect(page.locator('#dict-panel .rows li').first()).toContainText('水');
+  site.slow(null);
+});
+
+test('the dictionary is the whole of JMdict: rare words, every sense, and where each sense leads', async ({
+  page,
+  site,
+}) => {
+  await seed(page, someProgress());
+  await openApp(page, site, '/dict?t=words');
+  const box = page.getByRole('searchbox');
+  const panel = page.locator('#dict-panel');
+
+  // Words Kakitori 1.x did not have.
+  for (const [query, word] of [
+    ['komorebi', '木漏れ日'],
+    ['一期一会', '一期一会'],
+    ['forest bathing', '森林浴'],
+  ] as const) {
+    await box.fill(query);
+    await expect(panel.locator('.rows li').first().locator('.wrow-head b')).toHaveText(word);
+  }
+
+  // 行く by its JMdict id: all of its senses, each with what the dictionary says about it.
+  await visit(page, '/word/1578850');
+  await expect(page.locator('.word-main')).toHaveText('行く');
+  await expect(page.getByText('Common word')).toBeVisible();
+  await expect(page.getByText('Also written or read:')).toContainText('往く (rare)');
+  const senses = page.locator('.senses > li');
+  expect(await senses.count()).toBeGreaterThan(8);
+  await expect(senses.first()).toContainText('godan verb, intransitive');
+  await expect(senses.first()).toContainText('to go');
+  // The part of speech is said once for senses that share it.
+  await expect(senses.nth(1)).not.toContainText('godan verb');
+  await expect(page.locator('.senses')).toContainText('usually written in kana');
+  await expect(page.getByRole('heading', { name: 'Kanji in this word' })).toBeVisible();
+
+  // "See also" is a search for that word.
+  await senses.first().getByRole('link', { name: '来る' }).click();
+  await expect(box).toHaveValue('来る');
+  await expect(page.getByRole('tab', { name: 'Words' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.locator('.rows li').first().locator('.wrow-head b')).toHaveText('来る');
+  await page.goBack();
+  await expect(page.locator('.word-main')).toHaveText('行く');
+
+  // A link of Kakitori 2.0 named the place of a word in the dictionary; the word is still there.
+  await visit(page, '/word/9789');
+  await expect(page.locator('.word-main')).toHaveText('食べる');
+  // A place that holds no word, and an id that no word has.
+  await visit(page, '/word/102');
+  await expect(page.getByText('This word is not in the dictionary.')).toBeVisible();
+  await visit(page, '/word/1000001');
+  await expect(page.getByText('This word is not in the dictionary.')).toBeVisible();
+});
+
 test('the dictionary: kanji by level, stroke count and list; a kanji page leads on', async ({ page, site }) => {
   await seed(page, someProgress());
   await openApp(page, site, '/dict?t=kanji');

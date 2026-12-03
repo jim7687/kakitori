@@ -10,8 +10,25 @@ import { toast } from './toast';
  * installed (a file did not arrive, or the browser refused). ready: the app is saved on the device.
  */
 export type OfflineState = 'unsupported' | 'pending' | 'failed' | 'ready';
-export type InstallState = 'installed' | 'prompt' | 'ios' | 'manual';
+/**
+ * installed: this is the installed app. prompt: the browser will install it when asked (Android, desktop
+ * Chromium). ios: it is installed by hand from the Share menu. embedded: a browser inside another app, which
+ * cannot install anything. manual: the browser may have an install command of its own, or none.
+ */
+export type InstallState = 'installed' | 'prompt' | 'ios' | 'embedded' | 'manual';
+export type IosBrowser = 'safari' | 'chrome' | 'firefox' | 'edge';
 export type UpdateCheck = 'unsupported' | 'offline' | 'current' | 'found';
+/**
+ * A new version, from its first byte to the restart. downloading: the worker is saving its files.
+ * ready: all of it is on the device and waits for the user. applying: the page is being handed over.
+ */
+export type UpdatePhase = 'none' | 'downloading' | 'ready' | 'applying';
+
+/** How much of a download has arrived, in bytes. */
+export interface Progress {
+  done: number;
+  total: number;
+}
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -20,11 +37,16 @@ interface InstallPromptEvent extends Event {
 
 /** What the worker tells its pages. */
 interface WorkerMessage {
-  /** ACTIVE: this worker has just taken over. STATE: the answer to our question which build it is. */
-  type?: 'ACTIVE' | 'STATE';
+  /**
+   * ACTIVE: this worker has just taken over. STATE: the answer to our question which build it is.
+   * PROGRESS: how far a worker that is being installed has come with its files.
+   */
+  type?: 'ACTIVE' | 'STATE' | 'PROGRESS';
   build?: string;
   /** The first Kakitori 2 worker on this device (also when it replaces the 1.x worker). */
   fresh?: boolean;
+  done?: number;
+  total?: number;
 }
 
 const WORKER = './sw.js';
@@ -38,8 +60,12 @@ let waiting: ServiceWorker | null = null;
 /** A newer build has taken over (from another tab) while this page still runs the older one. */
 let stale = false;
 let reloadAsked = false;
+/** A newer worker is saving its files while this page runs under an older one. */
+let downloading = false;
+let download: Progress | null = null;
+/** "Later": the card about the new version stays away until the app is started again. */
+let postponed = false;
 let installPrompt: InstallPromptEvent | null = null;
-let notice: { message: string; label: string; run: () => void } | null = null;
 const listeners = new Set<() => void>();
 
 const emit = (): void => {
@@ -55,26 +81,27 @@ export function onPwaChange(listener: () => void): () => void {
 export const offlineState = (): OfflineState => offline;
 export const updateReady = (): boolean => waiting !== null || stale;
 
-const inSession = (): boolean => document.documentElement.dataset.mode === 'focus';
-
-/**
- * Shows the notice that is waiting, unless a writing or quiz session is on screen. The shell calls this
- * on every change of screen, so a notice that arrived during a session appears right after it.
- */
-export function showPendingNotice(): void {
-  if (!notice || inSession()) return;
-  const { message, label, run } = notice;
-  notice = null;
-  toast(message, { action: { label, run } });
+export function updatePhase(): UpdatePhase {
+  if (reloadAsked) return 'applying';
+  if (updateReady()) return 'ready';
+  return downloading ? 'downloading' : 'none';
 }
 
-function announceUpdate(): void {
-  notice = stale
-    ? { message: 'Kakitori was updated. Reload to finish.', label: 'Reload', run: applyUpdate }
-    : { message: 'A new version of Kakitori is ready.', label: 'Reload', run: applyUpdate };
-  showPendingNotice();
+/** Another window took the new version; this one only has to start again. */
+export const updatedElsewhere = (): boolean => stale;
+
+/** How far the worker that is being installed has come. Null when it has not said. */
+export const downloadProgress = (): Progress | null => download;
+
+export const updatePostponed = (): boolean => postponed;
+
+/** "Later" on the card about a new version. Settings still offers it. */
+export function postponeUpdate(): void {
+  postponed = true;
   emit();
 }
+
+const inSession = (): boolean => document.documentElement.dataset.mode === 'focus';
 
 /** Switches to the new version. The page reloads; call it only from a tap, never during a session. */
 export function applyUpdate(): void {
@@ -83,6 +110,7 @@ export function applyUpdate(): void {
     return;
   }
   reloadAsked = true;
+  emit();
   waiting.postMessage({ type: 'SKIP_WAITING' });
   // The worker answers with ACTIVE; if that never arrives, reload anyway.
   window.setTimeout(() => location.reload(), 4000);
@@ -90,6 +118,13 @@ export function applyUpdate(): void {
 
 function onMessage(event: MessageEvent): void {
   const data = event.data as WorkerMessage | null;
+  if (data?.type === 'PROGRESS') {
+    if (typeof data.done === 'number' && typeof data.total === 'number' && data.total > 0) {
+      download = { done: Math.min(data.done, data.total), total: data.total };
+      emit();
+    }
+    return;
+  }
   if (data?.type !== 'STATE' && data?.type !== 'ACTIVE') return;
   offline = 'ready';
   if (data.build !== __BUILD_ID__) {
@@ -99,12 +134,9 @@ function onMessage(event: MessageEvent): void {
       location.reload();
       return;
     }
-    if (!stale) {
-      stale = true;
-      waiting = null;
-      announceUpdate();
-      return;
-    }
+    stale = true;
+    waiting = null;
+    downloading = false;
   } else if (data.type === 'ACTIVE' && data.fresh && !inSession()) {
     toast('Ready to work offline.');
   }
@@ -125,17 +157,29 @@ function track(reg: ServiceWorkerRegistration): void {
   const watch = (worker: ServiceWorker | null): void => {
     if (!worker) return;
     const check = (): void => {
+      const update = !!navigator.serviceWorker.controller;
+      if (worker.state === 'installing' && update && !downloading) {
+        downloading = true;
+        download = null;
+        emit();
+        return;
+      }
       if (worker.state === 'redundant') {
         // The install did not complete (a file could not be fetched). Whatever was running still is.
+        if (downloading) {
+          downloading = false;
+          download = null;
+          emit();
+        }
         failed();
         return;
       }
-      if (worker.state !== 'installed' || !navigator.serviceWorker.controller) return;
+      if (worker.state !== 'installed' || !update) return;
       // A worker that takes over on its own (the first one after 1.x) is only "installed" for a moment.
       window.setTimeout(() => {
-        if (reg.waiting !== worker) return;
-        waiting = worker;
-        announceUpdate();
+        downloading = false;
+        if (reg.waiting === worker) waiting = worker;
+        emit();
       }, 1000);
     };
     worker.addEventListener('statechange', check);
@@ -173,8 +217,22 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
   return registration.installing || registration.waiting ? 'found' : 'current';
 }
 
+const agent = typeof navigator === 'undefined' ? '' : navigator.userAgent || '';
+
+/** Browsers inside other apps (Instagram, Facebook, LINE, the Google app …): they cannot install anything. */
+const embedded = /\b(FBAN|FBAV|FB_IAB|Instagram|Line|MicroMessenger|TikTok|Twitter|Snapchat|GSA)\b/i.test(agent);
+
+/** Which browser on an iPhone or iPad; they keep "Add to Home Screen" in different places. */
+export function iosBrowser(): IosBrowser {
+  if (/CriOS/.test(agent)) return 'chrome';
+  if (/FxiOS/.test(agent)) return 'firefox';
+  if (/EdgiOS/.test(agent)) return 'edge';
+  return 'safari';
+}
+
 export function installState(): InstallState {
   if (isStandalone()) return 'installed';
+  if (embedded) return 'embedded';
   if (installPrompt) return 'prompt';
   return isIOS() ? 'ios' : 'manual';
 }

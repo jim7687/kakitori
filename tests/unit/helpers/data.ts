@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import type { StorageLike } from '../../../src/core/store';
 import { type KanjiRow, setKanjiData } from '../../../src/data/kanji';
-import type { DictEntry } from '../../../src/domain/dict-search';
 import { resetSearchIndex } from '../../../src/domain/search';
 
 const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
@@ -12,7 +11,116 @@ export function loadKanjiData(): void {
   resetSearchIndex();
 }
 
-export const loadDictData = (): DictEntry[] => JSON.parse(read('src/assets/data/dict.json')) as DictEntry[];
+/** One entry of the dictionary of Kakitori 1.8.3: at most four forms, three readings and four senses. */
+export type LegacyWord = [
+  forms: string[],
+  readings: string[],
+  senses: [pos: string, gloss: string][],
+  rank: number,
+  kana: 0 | 1,
+  common: 0 | 1,
+];
+
+/** The 33,501 words 1.8.3 carried. The search is held to the answers 1.8.3 gave on them. */
+export const loadLegacyWords = (): LegacyWord[] => JSON.parse(read('tests/fixtures/legacy/dict.json')) as LegacyWord[];
+
+/** One entry as the lines it has in the dictionary file (tools/build-dict.mjs describes them). */
+export interface DictRow {
+  /** JMdict id; 0 for a place whose entry is gone. */
+  id: number;
+  rank: number;
+  common: boolean;
+  kana: boolean;
+  forms: string;
+  readings: string;
+  glosses: string;
+  details: string;
+}
+
+export const legacyRow = (word: LegacyWord, i: number): DictRow => ({
+  id: 1_000_000 + i,
+  rank: word[3],
+  common: !!word[5],
+  kana: !!word[4],
+  forms: word[0].join('\t'),
+  readings: word[1].join('\t'),
+  glosses: word[2].map((sense) => sense[1]).join('\t'),
+  details: word[2].map((sense) => sense[0]).join('\t'),
+});
+
+/** A form of the file without the mark (a control character) that may follow it. */
+export const unmarked = (item: string): string => (item.charCodeAt(item.length - 1) < 5 ? item.slice(0, -1) : item);
+/** The forms on one line of the file. */
+export const formsOf = (line: string): string[] => (line ? line.split('\t').map(unmarked) : []);
+
+/** Writes a dictionary file, the way tools/build-dict.mjs does. */
+export function packDict(rows: DictRow[], labels: Record<string, string> = {}): Uint8Array {
+  let before = 0;
+  const index = rows.map((row) => {
+    if (!row.id) return '';
+    const line = `${row.id - before} ${row.rank}${row.common ? 'c' : ''}${row.kana ? 'k' : ''}`;
+    before = row.id;
+    return line;
+  });
+  const column = (lines: string[]): Buffer => Buffer.from(`${lines.join('\n')}\n`);
+  const sections = {
+    index: column(index),
+    forms: column(rows.map((row) => row.forms)),
+    readings: column(rows.map((row) => row.readings)),
+    glosses: column(rows.map((row) => row.glosses)),
+    details: column(rows.map((row) => row.details)),
+  };
+  const header = {
+    format: 1,
+    source: 'test',
+    date: '2026-01-01',
+    entries: rows.length,
+    words: rows.filter((row) => row.id).length,
+    sections: Object.fromEntries(Object.entries(sections).map(([name, bytes]) => [name, bytes.length])),
+    labels,
+  };
+  return new Uint8Array(Buffer.concat([Buffer.from(`${JSON.stringify(header)}\n`), ...Object.values(sections)]));
+}
+
+/** The dictionary the app ships: its parts, joined. */
+export function loadDictFile(): Uint8Array {
+  const folder = new URL('../../../src/assets/data/dict/', import.meta.url);
+  const parts = readdirSync(folder)
+    .filter((name) => name.endsWith('.txt'))
+    .sort();
+  return new Uint8Array(Buffer.concat(parts.map((name) => readFileSync(new URL(name, folder)))));
+}
+
+/** The entries of a dictionary file as rows, without going through the code under test. */
+export function unpackDict(file: Uint8Array): DictRow[] {
+  const buffer = Buffer.from(file.buffer, file.byteOffset, file.byteLength);
+  const end = buffer.indexOf(10);
+  const header = JSON.parse(buffer.subarray(0, end).toString('utf8')) as { sections: Record<string, number> };
+  let at = end + 1;
+  const lines: Record<string, string[]> = {};
+  for (const [name, bytes] of Object.entries(header.sections)) {
+    lines[name] = buffer
+      .subarray(at, at + bytes - 1)
+      .toString('utf8')
+      .split('\n');
+    at += bytes;
+  }
+  let id = 0;
+  return lines.index!.map((line, i) => {
+    const [, delta, rank, flags] = /^(-?\d+) (\d+)(\w*)$/.exec(line) ?? [];
+    if (delta) id += Number(delta);
+    return {
+      id: delta ? id : 0,
+      rank: Number(rank ?? 0),
+      common: !!flags?.includes('c'),
+      kana: !!flags?.includes('k'),
+      forms: lines.forms![i]!,
+      readings: lines.readings![i]!,
+      glosses: lines.glosses![i]!,
+      details: lines.details![i]!,
+    };
+  });
+}
 
 /** A fixture recorded from Kakitori 1.8.3 by tools/gen-fixtures.mjs. */
 export const fixture = <T>(name: string): T => JSON.parse(read(`tests/fixtures/legacy/${name}.json`)) as T;

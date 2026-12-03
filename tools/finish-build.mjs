@@ -1,11 +1,17 @@
-// After `vite build`: checks that the service worker precaches the whole app, so that it really works
-// offline, and prints what a first visit downloads. Run by `npm run build`.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// After `vite build`, the last two steps of a build (run by `npm run build`):
+//
+// 1. Writes the size of every precached file into the service worker, which uses them to tell the pages how
+//    far a download is (src/sw.ts).
+// 2. Checks that the service worker precaches the whole app, so that it really works offline, and prints
+//    what a first visit downloads.
+//
+//   node tools/finish-build.mjs [folder of the build, default dist]
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { ROOT } from './root.mjs';
 
-const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const dist = resolve(process.argv[2] ?? join(ROOT, 'dist'));
 
 /** Files that are in dist on purpose without being precached. Keep in step with vite.config.ts. */
 const NOT_PRECACHED = [/^sw\.js$/, /(^|\/)sm-x-[^/]+\.woff2$/, /^splash\//];
@@ -27,6 +33,20 @@ try {
 
 const precached = new Set([...worker.matchAll(/["']?url["']?\s*:\s*["']([^"']+)["']/g)].map((m) => m[1]));
 const files = walk(dist);
+
+// --- 1. the sizes
+const SIZES_TOKEN = /(["'`])__KK_PRECACHE_SIZES__\1/;
+if (SIZES_TOKEN.test(worker)) {
+  const sizes = {};
+  for (const url of precached) if (files.includes(url)) sizes[url] = statSync(join(dist, url)).size;
+  worker = worker.replace(SIZES_TOKEN, () => JSON.stringify(JSON.stringify(sizes)));
+  writeFileSync(join(dist, 'sw.js'), worker);
+} else if (worker && !worker.includes('index.html\\":')) {
+  // (Run a second time on the same build, the sizes are already there.)
+  problems.push('sw.js has no place for the file sizes (__KK_PRECACHE_SIZES__)');
+}
+
+// --- 2. the checks
 const expected = files.filter((file) => !NOT_PRECACHED.some((pattern) => pattern.test(file)));
 
 for (const file of expected) if (!precached.has(file)) problems.push(`not precached: ${file}`);

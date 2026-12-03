@@ -5,16 +5,21 @@
   box-sizing: border-box;
 }
 
-/* No double-tap zoom anywhere. Installed, pinch zoom goes too (the text size is in Settings instead);
-   iOS needs this on every element, not only on the root. */
-* {
+/* No double-tap zoom anywhere. Installed, pinch zoom goes too (the text size is in Settings instead).
+   On every element inside the page, which iOS needs, but never on html or body themselves: with a value
+   there, some Android WebViews stop letting a page hold on to a touch at all. src/app/gestures.ts backs
+   this up where a browser zooms regardless. */
+body * {
   touch-action: manipulation;
 }
 @media (display-mode: standalone) {
-  * {
+  body * {
     touch-action: pan-x pan-y;
   }
 }
+
+/* (The strips that give iOS the colour for its own bars, .edge-tint, are styled in index.html: they have to
+   be there before this file arrives.) */
 
 html {
   /* 100% is the size the user chose in the browser; the app's own step multiplies it. */

@@ -351,17 +351,80 @@ dialog.sheet::backdrop {
 }
 
 /* --- toasts */
-.toasts {
+/* What floats above the tabs: the card about a new version, and short messages under it. */
+.float {
   position: fixed;
   z-index: 20;
   inset: auto var(--sar) calc(var(--tabs-h) + var(--sab) + 12px) var(--sal);
   display: grid;
   justify-items: center;
+  gap: 8px;
   padding: 0 var(--g);
   pointer-events: none;
 }
-html[data-mode="focus"] .toasts {
+html[data-mode="focus"] .float {
   bottom: calc(var(--sab) + 96px);
+}
+.toasts {
+  display: grid;
+  justify-items: center;
+}
+/* A new version: downloading with its bar, then ready with the question. Never during a session. */
+.update {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(100%, 440px);
+  padding: 12px 14px 12px 6px;
+  background: var(--sf);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  border-radius: var(--r);
+  pointer-events: auto;
+  animation: toast-in 0.28s var(--ease);
+}
+html[data-mode="focus"] .update {
+  display: none;
+}
+.update-main {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.update-text {
+  display: grid;
+  gap: 2px;
+}
+.update-text b {
+  font-weight: 700;
+  line-height: 1.35;
+}
+.update-text small {
+  color: var(--mu);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.update-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 20px;
+}
+.update-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+}
+.update-percent {
+  flex: none;
+  min-width: 2.5em;
+  color: var(--mu);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.update-percent:empty {
+  display: none;
 }
 .toast {
   display: flex;
@@ -396,7 +459,7 @@ html[data-mode="focus"] .toasts {
   }
 }
 @media (min-width: 1000px) {
-  .toasts {
+  .float {
     inset: auto 0 24px var(--rail-w);
   }
 }

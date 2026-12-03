@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { Blob, Face } from 'harfbuzzjs';
 import subsetFont from 'subset-font';
+import { readDict } from './dict-file.mjs';
 import { ROOT } from './root.mjs';
 
 const COMMIT = 'a3ce071dcb9e6fee84b92523b8064a9eee8742ad';
@@ -181,7 +182,6 @@ if (missing.length) console.warn(`not in Shippori Mincho (platform font is used)
 // blocks each. A file's unicode-range is the whole span it sits in; these rules come first in the CSS, so
 // the JLPT faces below are tried before them and a JLPT kanji never causes one of these to be fetched.
 const kanjiData = JSON.parse(readFileSync(join(ROOT, 'src/assets/data/kanji.json'), 'utf8'));
-const dictData = JSON.parse(readFileSync(join(ROOT, 'src/assets/data/dict.json'), 'utf8'));
 const wanted = new Set();
 const want = (word) => {
   for (const c of word) {
@@ -193,7 +193,7 @@ for (const row of kanjiData) {
   want(row[0]);
   for (const word of row[5]) want(word[0]);
 }
-for (const entry of dictData) for (const form of entry[0]) want(form);
+for (const line of readDict().sections.forms) want(line);
 
 const SPAN_BITS = 9;
 const spans = new Map();

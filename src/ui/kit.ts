@@ -322,6 +322,124 @@ export function checkbox(
   );
 }
 
+export interface SliderOptions {
+  /** What the slider sets, for assistive technology. */
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  /** The value in words ("Large", "30%"), read out in place of the number. */
+  text?: (value: number) => string;
+  oninput: (value: number) => void;
+}
+
+export interface Slider {
+  el: HTMLElement;
+  value(): number;
+}
+
+/**
+ * A slider that can be taken hold of anywhere along its length. A browser's own range control wants the
+ * finger exactly on its knob (iOS does not even jump to a tap on the track), which on a phone means missing
+ * it. The real control is still there, unseen, for the keyboard and for screen readers.
+ */
+export function slider(o: SliderOptions): Slider {
+  // min, max and step come before value: a range input rounds its value to the step it has at that moment.
+  const input = h('input', {
+    type: 'range',
+    class: 'slider-input',
+    min: o.min,
+    max: o.max,
+    step: o.step,
+    value: String(o.value),
+    'aria-label': o.label,
+  });
+  const el = h(
+    'div',
+    { class: 'slider' },
+    h('span', { class: 'slider-track', 'aria-hidden': 'true' }, h('i', {})),
+    h('b', { class: 'slider-knob', 'aria-hidden': 'true' }),
+    input,
+  );
+  const current = (): number => Number(input.value);
+  const paint = (): void => {
+    el.style.setProperty('--at', String((current() - o.min) / (o.max - o.min || 1)));
+    if (o.text) input.setAttribute('aria-valuetext', o.text(current()));
+  };
+  const set = (value: number): void => {
+    const stepped = o.min + Math.round((value - o.min) / o.step) * o.step;
+    const next = Math.min(o.max, Math.max(o.min, Number(stepped.toFixed(6))));
+    if (next === current()) return;
+    input.value = String(next);
+    paint();
+    o.oninput(current());
+  };
+  // The keyboard moves the real control.
+  input.addEventListener('input', () => {
+    paint();
+    o.oninput(current());
+  });
+
+  /** Where along the slider a pointer is, as a value. The knob's centre stops half a knob from each end. */
+  const valueAt = (event: PointerEvent): number => {
+    const rect = el.getBoundingClientRect();
+    const knob = el.querySelector<HTMLElement>('.slider-knob')?.offsetWidth ?? 28;
+    const share = (event.clientX - rect.left - knob / 2) / Math.max(1, rect.width - knob);
+    return o.min + Math.min(1, Math.max(0, share)) * (o.max - o.min);
+  };
+  // A finger that lands here on its way down the page is scrolling, not setting: the value follows only
+  // once the touch moves sideways, or lifts where it landed.
+  let pointer = -1;
+  let held = false;
+  let startX = 0;
+  let startY = 0;
+  const release = (): void => {
+    pointer = -1;
+    held = false;
+    delete el.dataset.held;
+  };
+  el.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || pointer !== -1) return;
+    pointer = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+    held = event.pointerType === 'mouse';
+    try {
+      el.setPointerCapture(event.pointerId);
+    } catch {
+      // The pointer is gone already.
+    }
+    if (held) {
+      el.dataset.held = '';
+      set(valueAt(event));
+    }
+  });
+  el.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== pointer) return;
+    if (!held) {
+      const dx = Math.abs(event.clientX - startX);
+      const dy = Math.abs(event.clientY - startY);
+      if (dx < 6 || dx < dy) return;
+      held = true;
+      el.dataset.held = '';
+    }
+    set(valueAt(event));
+  });
+  el.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== pointer) return;
+    // A tap: go to where it was.
+    if (!held && Math.abs(event.clientY - startY) < 10) set(valueAt(event));
+    release();
+  });
+  el.addEventListener('pointercancel', (event) => {
+    if (event.pointerId === pointer) release();
+  });
+
+  paint();
+  return { el, value: current };
+}
+
 /** Placeholder lines while data loads. */
 export function skeleton(lines = 3): HTMLElement {
   return h(

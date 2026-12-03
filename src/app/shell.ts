@@ -1,15 +1,15 @@
 // The frame around every screen: top bar, tabs (bottom bar on phones, side rail on wide windows) and the
 // stack in which screens slide over each other.
-import markUrl from '../assets/img/mark.png';
+import markUrl from '../assets/img/mark.svg';
 import { h, ja } from '../core/dom';
 import { icon } from '../core/icons';
 import { isWide, reducedMotion } from '../core/platform';
-import { showPendingNotice } from './pwa';
 import { back, currentScreen, type Presenter } from './router';
 import type { Direction, Screen } from './screen';
 import { TABS } from './screen';
+import { KOFI } from './support';
+import { updateCard } from './update-card';
 
-const KOFI = 'https://ko-fi.com/jim7687';
 /** Exponential ease-out: quick to start, soft to land. */
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
@@ -73,7 +73,13 @@ export function mountShell(root: HTMLElement): Presenter {
     bar,
     stack,
     nav,
-    h('div', { class: 'toasts', id: 'toasts', role: 'status', 'aria-live': 'polite' }),
+    // Above the tabs: the card about a new version, and short messages under it.
+    h(
+      'div',
+      { class: 'float' },
+      updateCard(),
+      h('div', { class: 'toasts', id: 'toasts', role: 'status', 'aria-live': 'polite' }),
+    ),
   );
   keepPageInPlace();
   return presenter;
@@ -201,7 +207,6 @@ const presenter: Presenter = {
       target.focus({ preventScroll: true });
     }
     screen.shown?.();
-    showPendingNotice();
   },
   scrollTop: () => current?.el.scrollTop ?? 0,
   setScroll(top, smooth = false) {

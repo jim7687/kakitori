@@ -8,7 +8,7 @@ import { learnDoneScreen, learnScreen } from '../features/learn';
 import { doneScreen } from '../features/practice/done';
 import { practiceScreen } from '../features/practice/index';
 import { editScreen, setScreen } from '../features/set';
-import { aboutScreen, licencesScreen, settingsScreen } from '../features/settings';
+import { aboutScreen, licencesScreen, settingsScreen, thanksScreen } from '../features/settings';
 import type { Route } from './screen';
 
 export const ROUTES: Route[] = [
@@ -27,6 +27,7 @@ export const ROUTES: Route[] = [
   { pattern: /^\/word\/(\d+)$/, screen: wordScreen },
   { pattern: /^\/k\/([^/]+)$/, screen: kanjiPageScreen },
   { pattern: /^\/settings$/, screen: settingsScreen },
+  { pattern: /^\/thanks$/, screen: thanksScreen },
   { pattern: /^\/settings\/about$/, screen: aboutScreen },
   { pattern: /^\/settings\/licences$/, screen: licencesScreen },
   { pattern: /^\/settings\/backup$/, screen: backupScreen },

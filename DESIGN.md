@@ -148,13 +148,25 @@ components:
   segmented-option-pressed:
     backgroundColor: "{colors.sf}"
     textColor: "{colors.ink}"
-  chip-button:
+  slider:
+    backgroundColor: "{colors.sf2}"
+    textColor: "{colors.ink}"
+    height: "44px"
+  slider-knob:
     backgroundColor: "{colors.sf}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
+    size: "28px"
+  row-action:
+    backgroundColor: "{colors.acf}"
+    textColor: "{colors.on-ac}"
     rounded: "{rounded.r}"
     padding: "6px 14px"
-    height: "44px"
+    height: "36px"
+  update-card:
+    backgroundColor: "{colors.sf}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.r}"
+    padding: "12px 14px 12px 6px"
   card:
     backgroundColor: "{colors.sf}"
     rounded: "{rounded.r}"
@@ -252,7 +264,7 @@ These are not accents; each appears only where it reports something.
 
 **The Fill Is Not The Line Rule.** Vermilion under white text is `--acf`; vermilion as text, border or stroke is `--ac`. They are equal in light and differ in dark. Never put white text on `--ac` or draw a line in `--acf`.
 
-**The Ink Selects Rule.** Form state is ink, not vermilion: the checked checkbox, the range slider (`accent-color: var(--ink)`), the focused field border and the focus ring are all `--ink`. The pressed segment is a lighter surface (`--seg-on`), not a colour.
+**The Ink Selects Rule.** Form state is ink, not vermilion: the checked checkbox, the filled part and the knob of a slider, the focused field border and the focus ring are all `--ink`. The pressed segment is a lighter surface (`--seg-on`), not a colour.
 
 **The Two Themes Rule.** Every colour is a token with a light and a dark value; dark follows the system unless `data-theme` on the root says otherwise. Tints are made with `color-mix` from tokens, never with a new hex. Contrast passes WCAG 2.2 AA in both themes.
 
@@ -299,7 +311,7 @@ The frame is a fixed grid filling the window: top bar (`--bar-h`, 52px), the sta
 - **From 1000px.** The tabs become a side rail (`--rail-w`, 240px) on a Sheet-coloured surface with the mark and the name at the top and the support note at the bottom. The top bar grows to 64px, loses its rule and aligns to the same 772px column as the page.
 - **Focus mode.** A session (`data-mode="focus"` on the root) hides the bar and tabs and takes the whole window, at most 1080px wide. It draws its own 48px bar: close, set name and mode, count, then a 3px moss meter. Nothing scrolls while writing.
 - **The writing view.** Portrait: prompt, board, feedback line, a row of four actions at the bottom. The board is a square sized by container units to the space left, never closer than 24px to the screen edge, with its 40px feedback line directly under it. When the window is at least as wide as it is tall and 560px or wider, the prompt, feedback and actions move to a column beside the board.
-- **Touch targets.** At least 44 by 44px on touch devices. With a fine pointer and hover, buttons, segments and chips may be 40px. Where a visible shape is smaller (an in-page tab, a checkbox), the target is extended around it.
+- **Touch targets.** At least 44 by 44px on touch devices. With a fine pointer and hover, buttons and segments may be 40px. Where a visible shape is smaller (an in-page tab, a checkbox), the target is extended around it.
 
 ### Named Rules
 **The Page Never Scrolls Rule.** Only screens, sheet bodies and the quiz view scroll. Nothing bounces, nothing pulls to refresh, and nothing is positioned against the document.
@@ -340,7 +352,6 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **In-page tabs:** words 24px apart on a 1px Rule; the selected word is ink at 700 with a 2px vermilion underline exactly as wide as the word. The width of the bold label is reserved, so nothing shifts on selection.
 
 ### Chips
-- **Chip button:** a 44px-tall Sheet button with a Rule border and Body-size text, for suggestions and quick picks; Pressed paper when pressed.
 - **Status chip:** not a pill: an 8px square with 2px radius and a Small label in Faded ink. The square is Rule for new, ochre for learning, moss for mastered.
 
 ### Cards and containers
@@ -350,6 +361,8 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **Divided card:** blocks inside one card are separated by a 1px Rule across its full width (Home's next-action card).
 - **Stat:** a Numeral value over a Small label in Faded ink, in a grid with 8px gaps.
 - **Empty state:** a Sheet block, left aligned: a Title, a line of text, then the action.
+- **Install card:** on Home, above everything else, only for someone who has progress to keep and a browser that can install. A card with the round mark (44px), a bold line and a Caption, then a primary Install button with the download icon and a ghost “Not now”, which puts it away for two weeks.
+- **Update card:** floats where toasts do, above the tabs, at most 440px wide: Sheet with an inset 1px Rule, an icon column, a bold line over a Caption. While a version downloads it carries a 6px moss bar with the percentage in tabular figures beside it (a third of the bar travels along the track when the size is not known; still under reduced motion). When the version is ready the bar gives way to a primary Restart and a ghost Later. It never shows during a session.
 
 ### Rows and tiles
 - **Row:** a Sheet bar at least 64px tall, 6px radius: a 52px tile, then a bold title over a Caption line (and, where it applies, a 4px progress bar), then a trailing chevron or a progress box. The whole row is the target; hover and press mix 60% Pressed paper into Sheet. Rows are 8px apart.
@@ -357,6 +370,9 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **Kana tile:** a Sheet block at least 68px tall, five to a line: the kana in Mincho at 1.75rem over its romaji in Caption.
 - **Progress box:** a 28px square, 1.5px border, 4px radius: empty, dashed ochre (started), or filled moss with a check (done).
 - **Progress bar:** a 4px Pressed-paper track with a moss fill that grows by `scaleX` over 0.4s.
+- **Row action:** where a row's trailing chevron would be, a small vermilion button (36px tall, 0.875rem at 500) when the row does something instead of leading somewhere: Install. The row is still the target.
+- **Word row:** the same bar in three columns: the reading in Small over the word in Mincho 600 at 1.375rem, then up to two numbered senses over a Small line (“Common · noun · 6 meanings”), then the chevron.
+- **Senses:** a numbered list. Each sense is its glosses in Body, under a Small line in Faded ink that names the part of speech (once for a run of senses that share it) and how the sense is used; under the glosses, at 0.8125rem, what the dictionary remarks and the words it points to, as links.
 
 ### Inputs and fields
 - **Style:** Sheet fill, 1px Rule border, 6px radius, at least 46px tall, 10px 12px padding, Field type; placeholder in Faded ink at full opacity.
@@ -364,6 +380,7 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **Search:** the same field with a 20px search icon inside on the left and a 44px clear button on the right.
 - **Checkbox:** a 22px box, 1.5px Faded-ink border, 4px radius; checked, it fills with ink and shows a Paper-coloured check. The whole 44px line with its label is the target.
 - **Code box:** monospaced text in the same frame, wrapping anywhere, for backup codes.
+- **Slider:** drawn, not the system's: a 6px track (the segment track colour with an inset Rule line) whose part up to the value is ink, and a 28px Sheet knob with a 2px ink ring that fills with ink while held (20px with a fine pointer). The whole 44px-tall strip is the control: a touch anywhere on it moves the knob there once the finger moves sideways, while a vertical drag still scrolls the page. A native range input lies under it, invisible, for the keyboard and for assistive technology; its focus ring is drawn around the knob.
 
 ### Navigation
 - **Top bar:** Paper, 52px, 1px Rule below. A 44px back button when the screen has a parent, the title in Mincho (with its Japanese companion), then up to a few icon buttons. On Home on a phone the title is the round mark and the name.
@@ -374,6 +391,7 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 ### Sheets and toasts
 - **Sheet:** a real `<dialog>`. On phones it rises 28px from the bottom over 0.3s with the top corners rounded 12px; from 700px it is a centred box up to 560px wide with all corners rounded. Paper background over a dimmed page, a Title heading on the left and a 44px close button on the right, 16px between blocks. Escape, the backdrop and Back all close it.
 - **Toast:** an ink bar with Paper text, 6px radius, at most 440px wide, centred above the tabs; an optional action is bold underlined text. It rises 10px over 0.28s.
+- **What's new:** a sheet that opens by itself once after an update: a bulleted list in Body with Faded-ink bullets, 10px between items, and one primary “Got it”. From Settings the same sheet lists every release under a Mincho heading per version.
 
 ### The writing board
 The signature surface. A square Sheet with a 1px Rule border and 6px radius, as large as the space allows. On it, in order from back to front: dashed vermilion centre guides at half opacity; the template character in ink at 30% opacity (hidden in recall); the stroke being asked for in vermilion at 55% opacity with a filled dot at its start and an arrowhead at its end, both outlined in Sheet; the learner's accepted strokes in solid ink. A wrong stroke turns Error red and fades out over 0.7s. Touch on the board is the pen and nothing else (`touch-action: none`).

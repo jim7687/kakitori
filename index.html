@@ -15,7 +15,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="./favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <!-- The fonts of the first screen, fetched alongside the code and not after the stylesheet has been read. -->
     <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/zk-400.woff2" crossorigin />
@@ -88,10 +89,14 @@
     <script>
       // Theme and text size before the first paint, from the same stored settings the app reads later.
       (() => {
+        const root = document.documentElement;
+        // iPhone and iPad (an iPad says it is a Mac): they get the strips that colour the system's bars.
+        if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+          root.classList.add('ios');
+        }
         try {
           const state = JSON.parse(localStorage.getItem('kakitori') || 'null');
           const cfg = state ? state.cfg || {} : {};
-          const root = document.documentElement;
           if (cfg.theme === 'light' || cfg.theme === 'dark') {
             root.setAttribute('data-theme', cfg.theme);
             const color = cfg.theme === 'dark' ? '#181512' : '#f4eee1';
@@ -124,6 +129,33 @@
       html[data-theme='dark'] body {
         background: #181512;
         color: #efe7d8;
+      }
+      /* iOS 26 and later colour their own bars (the status bar, Safari's toolbar) from the page: from an
+         element that is fixed along that edge of the window, spans it, and is more than 10px deep, which is
+         when its background colour is taken as it is. The frame of the app cannot be that element: it fills
+         the window, and a box of that size never replaces a colour once one is chosen, so the bars kept the
+         theme the app was started in. These two strips are that element. They lie over parts of the app's
+         own bars that are empty and have their colour. When the theme changes, src/app/theme.ts puts new
+         ones in their place, because a new element at the edge is what makes iOS look again. */
+      .edge-tint {
+        display: none;
+        position: fixed;
+        z-index: 5;
+        right: 0;
+        left: 0;
+        background-color: inherit;
+        pointer-events: none;
+      }
+      .ios .edge-tint {
+        display: block;
+      }
+      .edge-tint-top {
+        top: 0;
+        height: 12px;
+      }
+      .edge-tint-bottom {
+        bottom: 0;
+        height: max(8px, env(safe-area-inset-bottom, 0px));
       }
       .boot,
       .failsafe {
@@ -192,6 +224,8 @@
       FINISH: reviewed independently on 2026-12-03 (verdict: ship after three fixes, which were made) and
         recorded in DESIGN.md.
     -->
+    <div class="edge-tint edge-tint-top" aria-hidden="true"></div>
+    <div class="edge-tint edge-tint-bottom" aria-hidden="true"></div>
     <div id="app" class="app">
       <div class="boot" role="status"><p>Opening Kakitori…</p></div>
     </div>

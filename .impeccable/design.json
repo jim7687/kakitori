@@ -747,7 +747,7 @@
       },
       {
         "name": "The Ink Selects Rule",
-        "body": "Form state is ink, not vermilion: the checked checkbox, the range slider (`accent-color: var(--ink)`), the focused field border and the focus ring are all `--ink`. The pressed segment is a lighter surface (`--seg-on`), not a colour.",
+        "body": "Form state is ink, not vermilion: the checked checkbox, the filled part and the knob of a slider, the focused field border and the focus ring are all `--ink`. The pressed segment is a lighter surface (`--seg-on`), not a colour.",
         "section": "colors"
       },
       {

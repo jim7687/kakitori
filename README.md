@@ -7,6 +7,35 @@ connection at all; your progress stays on your device.
 
 **Open it:** https://jim7687.github.io/kakitori/
 
+## What changed in 2.1
+
+- **The whole dictionary.** All of JMdict: 219,368 words instead of 33,501, each with every sense (1.x kept
+  four at most), the remarks the dictionary makes on a sense, the words it points to, and the forms a word is
+  rarely written in. It is searched as text in a worker (`src/domain/dict-search.ts`), answers while you
+  type, and all of it is saved for offline use.
+- **Suggestions that are yours.** With nothing typed, the dictionary shows the kanji you are studying (due
+  for review, missed, next in your set) and common words written with them, instead of the same examples for
+  everyone. Someone who has not studied anything yet sees none.
+- **Updates you can see.** A new version shows itself while it downloads, with how far it is, then offers
+  Restart; after the restart the app says once what changed (Settings keeps the list; for a release, add an
+  entry at the top of `src/app/whats-new.ts`).
+- **Install.** A card on Home and a row in Settings with an Install button. It opens the browser's own
+  install dialog where there is one (Android, desktop Chromium). On iPhone and iPad no web page can do that;
+  there the button shows the three taps it takes, with a backup code first, because the installed app starts
+  with empty storage.
+- The tabs at the bottom move between places and add no steps to Back.
+- A quick second tap is a second tap and never a zoom, in every browser; the installed app does not pinch-zoom
+  (the text size setting is there for that).
+- The status bar and the browser's own bars follow the theme chosen in the app. iOS 26 and later take that
+  colour from the page and not from `theme-color`: from an element fixed along the edge of the window, which is
+  what the two strips at the top of `index.html` are (the comment there says what iOS asks of them).
+- Sliders respond along their whole length. The icons are drawn from one vector drawing
+  (`src/assets/img/mark.svg`) and are sharp at every size.
+- The note about supporting the app comes after the first completed set and then every 3 to 5 sessions; for
+  people who say they already support it, every 10 to 15. Ko-fi cannot tell a static site who has donated,
+  so this is the user's word: a button on the note, a checkbox under Settings → About, or the link
+  `https://jim7687.github.io/kakitori/#/thanks`, which can go into the thank-you message on Ko-fi.
+
 ## What changed in 2.0
 
 Kakitori 1.x was one 8.5 MB HTML file. 2.0 is the same app with the same data and the same stored progress,
@@ -69,7 +98,7 @@ src/data/             kanji, kana, JLPT groups, stroke files, the dictionary and
 src/domain/           rules with no DOM in them: stroke matching, sessions, review schedule, search, backup
 src/features/         the screens
 src/ui/, src/styles/  shared parts and the stylesheets
-src/assets/           data (kanji.json, dict.json, strokes/), fonts, images
+src/assets/           data (kanji.json, dict/, strokes/), fonts, the drawing of the mark
 public/               manifest, icons, iOS launch images, third-party licences
 tests/unit/           unit tests; tests/fixtures/legacy/ holds what 1.8.3 returned for the same inputs
 tests/e2e/            end-to-end tests
@@ -92,6 +121,9 @@ People have Kakitori installed with months of progress in it. These keep that sa
   and the service worker stays `sw.js` at the root.
 - **Backups.** Files (v1, v2) and codes (`KK2…`, `KK3…`) made by any earlier version must keep importing
   (`tests/unit/backup.test.ts`).
+- **Links to words.** A link carries the JMdict id of the word (`#/word/1358280`), which stays the same when
+  the dictionary is rebuilt. 2.0 linked to the position of the word instead; `tools/dict-base.tsv` keeps the
+  33,501 words of 1.x in those positions.
 
 ## Publishing
 
@@ -103,9 +135,9 @@ People have Kakitori installed with months of progress in it. These keep that sa
   workflow, and give it a commit, tag or branch. The last 1.x release is commit `b0f251b`; a release without a
   build is published as it is.
 
-An app that is already installed picks up a new release in the background and shows “A new version of
-Kakitori is ready” with a Reload button. Until then it keeps running the complete previous release from its
-own cache.
+An app that is already installed picks up a new release in the background, shows how far the download is,
+and then “A new version of Kakitori is ready” with a Restart button. Until then it keeps running the complete
+previous release from its own cache.
 
 ### Moving from 1.x
 
@@ -125,7 +157,8 @@ it is published on the 1.x site some days *before* 2.0; after 2.0 is out it has 
 The service worker (`src/sw.ts`, Workbox) saves every file of the build at install, except the font files for
 kanji outside the JLPT lists, which are kept the first time one is shown. The page is always answered from
 that cache; nothing fetched later is ever stored as the page, and a page from another release is refused.
-`npm run build` ends with `tools/check-precache.mjs`, which fails the build if a file would be missing offline.
+`npm run build` ends with `tools/finish-build.mjs`, which fails the build if a file would be missing offline.
+While a new worker saves its files it tells the open pages how far it is; that is the bar on the update card.
 
 ## Data, fonts and other generated files
 
@@ -134,10 +167,12 @@ All of these are committed; a normal build generates nothing but the licence fil
 | Command | What it writes |
 | --- | --- |
 | `npm run data:validate` | Nothing. Checks the data files against each other and against 1.8.3. |
+| `npm run dict -- --download` | `src/assets/data/dict/` and `src/data/dict-info.json`: the dictionary, from today's JMdict (the header of `tools/build-dict.mjs` describes the file). Words keep their ids, so links to them stay valid. |
+| `npm run icons` | `public/icons/`, `public/apple-touch-icon.png`, `public/favicon.*`, all from `src/assets/img/mark.svg`. |
 | `npm run fonts` | `src/assets/fonts/` and `src/styles/fonts.css`: subsets of Shippori Mincho and Zen Kaku Gothic New. |
 | `npm run splash` | `public/splash/` and the launch-image links in `index.html` (add new iPhone sizes in the script). |
 | `npm run licenses` | `public/THIRD-PARTY-LICENSES.txt` (also run by every build). |
-| `npm run data:extract` | The data files, from the 1.8.3 page (read from git history). |
+| `npm run data:extract` | The kanji, JLPT and stroke files, and the dictionary of 1.8.3 that the tests compare with, from the 1.8.3 page (read from git history). |
 | `npm run fixtures` | `tests/fixtures/legacy/`: runs 1.8.3 in a headless browser and records what it returns. |
 
 ## Measured
@@ -153,19 +188,23 @@ files compressed as GitHub Pages sends them.
 | Start with no connection | 0.9 s | 0.2 s |
 | Memory after start (JavaScript heap) | 13–24 MB | 7–10 MB |
 
-After the first visit 2.0 saves the rest in the background: 4.3 MB compressed for the whole app, fonts included
-(1.x fetched its fonts from Google and kept only some of them).
+After the first visit 2.0 saved the rest in the background: 4.3 MB compressed for the whole app, fonts included
+(1.x fetched its fonts from Google and kept only some of them). With the whole dictionary, 2.1 saves 9.6 MB
+(26 MB on the device), 6.7 MB of it the dictionary, in parts of about 1 MB so that a download that breaks off
+continues where it was.
 
 ## Credits
 
 - Stroke data: [KanjiVG](https://kanjivg.tagaini.net/) by Ulrich Apel, CC BY-SA 3.0
 - Kanji meanings and readings: [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project), © Electronic
   Dictionary Research and Development Group, CC BY-SA 4.0
-- Dictionary and example words: [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project),
-  © EDRDG, via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified), CC BY-SA 4.0
+- Dictionary: [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project), © EDRDG,
+  CC BY-SA 4.0: all of it, converted from the EDRDG's own file by `tools/build-dict.mjs`. The example words on
+  the kanji cards came with 1.x, via [jmdict-simplified](https://github.com/scriptin/jmdict-simplified)
 - Kanji metadata compiled by [davidluzgouveia/kanji-data](https://github.com/davidluzgouveia/kanji-data)
 - [Jonathan Waller’s JLPT lists](https://www.tanos.co.uk/jlpt/): JLPT level groupings (CC BY), via kanji-data
-- Word frequencies: [wordfreq](https://github.com/rspeer/wordfreq)
+- Word frequencies (the order of readings, example words and the 33,501 most common words of the dictionary):
+  [wordfreq](https://github.com/rspeer/wordfreq)
 - Typefaces: [Shippori Mincho](https://fonts.google.com/specimen/Shippori+Mincho) and
   [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New), SIL Open Font License 1.1
 - QR codes: [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0) and

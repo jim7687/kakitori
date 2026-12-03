@@ -286,7 +286,17 @@ function cleanSrs(x: unknown, c: string): SrsEntry | undefined {
 function cleanConfig(x: unknown): Partial<Config> | null {
   if (!isObj(x)) return null;
   const out: Partial<Config> = {};
-  const flags = ['tpl', 'hint', 'shuffle', 'missed', 'autoHint', 'autoNext', 'repeatPerfect', 'haptics'] as const;
+  const flags = [
+    'tpl',
+    'hint',
+    'shuffle',
+    'missed',
+    'autoHint',
+    'autoNext',
+    'repeatPerfect',
+    'haptics',
+    'supporter',
+  ] as const;
   for (const k of flags) if (typeof x[k] === 'boolean') out[k] = x[k];
   if (x.theme === 'auto' || x.theme === 'light' || x.theme === 'dark') out.theme = x.theme;
   if (typeof x.op === 'number' && x.op >= 0.05 && x.op <= 0.8) out.op = x.op;

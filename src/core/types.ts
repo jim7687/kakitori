@@ -40,6 +40,8 @@ export interface Config {
   fs?: number;
   /** v2: vibrate on mistakes where the device supports it. Ignored by 1.x. */
   haptics?: boolean;
+  /** v2: the user has said that they support the project; the note asking for support comes less often. */
+  supporter?: boolean;
 }
 
 /** A set the user made. Built-in groups have the same three fields plus flags, and are never stored. */
@@ -112,8 +114,11 @@ export interface AppState {
   session: Session | null;
   streak?: Streak;
   daily?: Daily;
-  /** Counter for the occasional "support Kakitori" note: shown after `t` finished sessions. */
-  sup?: { n: number; t: number };
+  /**
+   * Counter for the occasional "support Kakitori" note: shown after `t` finished sessions.
+   * `w` (v2): nobody has been asked on this device yet; the note is owed at the first whole set.
+   */
+  sup?: { n: number; t: number; w?: 1 };
   /** Id of the set opened last. */
   last?: string;
   cfg: Config;
