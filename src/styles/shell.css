@@ -36,6 +36,9 @@
 .bar-text {
   overflow: hidden;
   text-overflow: ellipsis;
+  /* overflow clips at the line box; give descenders (j, g, y) room, and take it back so the bar does not grow */
+  padding-block: 0.15em;
+  margin-block: -0.15em;
 }
 .bar-title .jp {
   flex: none;
