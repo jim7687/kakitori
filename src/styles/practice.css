@@ -134,6 +134,15 @@
   font-size: 0.875rem;
   line-height: 1.5;
 }
+/* On and Kun are a line each at most. A list that is too long for its line ends in "…" (the Info sheet has
+   every reading) instead of being cut off in the middle of one by the height above. */
+.w-reading > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .w-reading small {
   color: var(--oc);
   font-size: 0.75rem;

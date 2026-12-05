@@ -456,9 +456,11 @@ export function emptyState(title: string, text: string, ...actions: Child[]): HT
 
 /** Readings: the first three, and a small "+N" that shows the rest in place. */
 export function readingList(all: string[]): HTMLElement {
-  // Each reading stays whole, with the comma that follows it: a line never ends inside "い(かす)".
+  // Each reading stays whole, with the comma that follows it: a line never ends inside "い(かす)". It is an
+  // inline-block, not a nowrap span: Safari does not break a line between two nowrap spans, so the whole
+  // list ran off the card there.
   const whole = (list: string[]): Child[] =>
-    list.map((reading, i) => h('span', { class: 'nw' }, i < list.length - 1 ? `${reading}、` : reading));
+    list.map((reading, i) => h('span', { class: 'rd' }, i < list.length - 1 ? `${reading}、` : reading));
   const el = ja(all.length ? whole(all.slice(0, 3)) : '–', 'span', all.length ? null : { class: 'mu' });
   if (all.length > 3) {
     el.append(

@@ -858,9 +858,13 @@ textarea.input {
   min-width: 0;
   font-size: 1rem;
   line-height: 1.5;
-  /* A line ends after a reading, not inside one (unless a single reading is wider than the card). */
-  word-break: keep-all;
+  /* A reading wider than the card is the one case where a line may end inside it. */
   overflow-wrap: anywhere;
+}
+/* One reading and the comma after it. A line ends between two of them, never inside one. */
+.rd {
+  display: inline-block;
+  max-width: 100%;
 }
 .guide {
   display: grid;
