@@ -21,6 +21,7 @@ import {
   gradeWord,
   HISTORY_LIMIT,
   isWord,
+  loadSentenceExamples,
   practicePool,
   practiceText,
   sentenceTolerance,
@@ -544,6 +545,26 @@ export function sentencePlayScreen(): ScreenResult {
 
   function start(): void {
     paintBar();
+    void loadSentenceExamples().then(
+      () => {
+        if (!disposed) openWithStrokes();
+      },
+      () => {
+        if (disposed) return;
+        fill(
+          body,
+          h(
+            'div',
+            { class: 'p-error' },
+            note('The example sentences could not be loaded. Check your connection and try again.'),
+            button('Try again', { variant: 'primary', icon: 'refresh', onclick: start }),
+          ),
+        );
+      },
+    );
+  }
+
+  function openWithStrokes(): void {
     const text = practiceText(run, practicePool(run.kanji, run.level));
     if (!text || strokesReady([text])) {
       showOverview();

@@ -19,7 +19,7 @@ import type {
   SentenceWordGrade,
   SentenceWordState,
 } from '../core/types';
-import { corpusExercise, corpusIds } from '../data/corpus';
+import { corpusExercise, corpusIds, corpusLoaded, loadCorpus } from '../data/corpus';
 import { isLevel, LEVEL_OF } from '../data/jlpt';
 import { kanji } from '../data/kanji';
 import { SENTENCES, type SentenceExercise, type SentencePart, type SentenceToken } from '../data/sentences';
@@ -203,11 +203,24 @@ function targetsKanji(exercise: SentenceExercise, c: string, setKanji: ReadonlyS
   return false;
 }
 
+/** Fetches the example sentences. Counting and starting a test need this to have finished. */
+export function loadSentenceExamples(): Promise<void> {
+  return loadCorpus();
+}
+
+export const sentenceExamplesReady = corpusLoaded;
+
 /**
  * Prepared sentences first. Kanji they do not cover come from the Tatoeba examples, one real sentence
  * each, never a dictionary word standing alone.
+ * The list depends only on the kanji and the level, so a repeated call for the same pair is free.
  */
+let poolCache: { key: string; pool: SentenceExercise[] } | null = null;
+
 export function practicePool(kanjiList: readonly string[], level: Level): SentenceExercise[] {
+  if (!corpusLoaded()) throw new Error('sentence examples are not loaded');
+  const key = `${level}\0${kanjiList.join('\0')}`;
+  if (poolCache?.key === key) return poolCache.pool;
   const authored = matchingSentences(kanjiList, level);
   const covered = new Set<string>();
   for (const exercise of authored) {
@@ -232,7 +245,9 @@ export function practicePool(kanjiList: readonly string[], level: Level): Senten
       break;
     }
   }
-  return [...authored, ...extra];
+  const pool = [...authored, ...extra];
+  poolCache = { key, pool };
+  return pool;
 }
 
 /** Choices for "how many sentences", ending with however many exist. */

@@ -10,6 +10,7 @@ import {
   countChoices,
   finishRun,
   gradeWord,
+  loadSentenceExamples,
   matchingSentences,
   percent,
   practicePool,
@@ -54,7 +55,10 @@ const mountain = exercise('mountain', [{ k: '山', h: 'やま' }]);
 
 const setOf = (...kanji: string[]) => new Set(kanji);
 
-beforeAll(loadKanjiData);
+beforeAll(async () => {
+  loadKanjiData();
+  await loadSentenceExamples();
+});
 
 describe('JLPT levels included with a sentence test', () => {
   test('N5 adds none, and each higher level adds every level below it', () => {
@@ -153,6 +157,7 @@ describe('which words are underlined', () => {
     expect(segmentWord('学ぶ', 'まなぶ')?.map((p) => p.h)).toEqual(['まな', 'ぶ']);
     expect(segmentWord('今日', 'きょう')).toBeNull();
     const pool = practicePool(['印', '雇', '象'], 'N3');
+    expect(practicePool(['印', '雇', '象'], 'N3')).toBe(pool);
     expect(pool.length).toBeGreaterThan(0);
     for (const exercise of pool) {
       const text = exercise.tokens
