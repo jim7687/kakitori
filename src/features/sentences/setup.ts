@@ -7,6 +7,7 @@ import { JLPT, LEVELS } from '../../data/jlpt';
 import { setTitle } from '../../data/sets';
 import { beginRun, countChoices, countMatching, percent } from '../../domain/sentence';
 import { button, linkButton, note, row, rows, section, segmented } from '../../ui/kit';
+import { openSheet } from '../../ui/sheet';
 
 export function sentencePanel(
   set: StudySet,
@@ -33,6 +34,24 @@ export function sentencePanel(
     S.stest = run;
     save();
     go('/sentence');
+  };
+  const confirmStart = (): void => {
+    const sheet = openSheet({
+      title: 'Sentence tests are in beta',
+      content: [
+        note(
+          'This feature is still being tested and is available as a beta. Sentences or readings may be wrong, and the app may not work correctly.',
+        ),
+        button('Start', {
+          variant: 'primary',
+          block: true,
+          onclick: () => {
+            sheet.close();
+            start();
+          },
+        }),
+      ],
+    });
   };
 
   const select = h(
@@ -113,7 +132,7 @@ export function sentencePanel(
           variant: running ? 'default' : 'primary',
           big: true,
           block: true,
-          onclick: start,
+          onclick: confirmStart,
         })
       : null,
     history.length

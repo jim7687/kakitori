@@ -8,6 +8,10 @@ import type { AppState, Config, Daily, ItemStat, Session, SetStats, SrsEntry, St
 
 export const STORAGE_KEY = 'kakitori';
 const CORRUPT_PREFIX = 'kakitori.corrupt.';
+/** Facts about this device (src/core/device.ts), apart from progress. */
+const UI_KEY = 'kk2.ui';
+/** The back stack kept for one tab (src/app/router.ts). */
+const NAV_KEY = 'kk2.nav';
 
 export const DEFAULT_CONFIG: Readonly<Config> = {
   theme: 'auto',
@@ -262,6 +266,32 @@ export function reloadState(): AppState {
   const loaded = loadState(backing);
   if (!loaded.recovered) S = loaded.state;
   return S;
+}
+
+/**
+ * Removes progress, device notes and any unreadable copy that was set aside. The next start then has nothing
+ * stored, as on a first visit. Other keys in the browser are left alone.
+ */
+export function clearStoredData(local: StorageLike | null, session: StorageLike | null = null): void {
+  if (local) {
+    const keys: string[] = [];
+    if (typeof local.key === 'function' && typeof local.length === 'number') {
+      for (let i = 0; i < local.length; i++) {
+        const key = local.key(i);
+        if (key) keys.push(key);
+      }
+    }
+    for (const key of keys) {
+      if (key === STORAGE_KEY || key === UI_KEY || key.startsWith(CORRUPT_PREFIX)) local.removeItem(key);
+    }
+    local.removeItem(STORAGE_KEY);
+    local.removeItem(UI_KEY);
+  }
+  try {
+    session?.removeItem(NAV_KEY);
+  } catch {
+    // Session storage is a nicety; progress is already gone.
+  }
 }
 
 /** The unreadable data that was set aside, for the user to download. */

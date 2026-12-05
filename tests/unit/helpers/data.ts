@@ -142,6 +142,12 @@ export class MemoryStorage implements StorageLike {
   /** Set to make every write fail, like a browser with storage blocked. */
   failWrites = false;
 
+  get length(): number {
+    return this.data.size;
+  }
+  key(index: number): string | null {
+    return [...this.data.keys()][index] ?? null;
+  }
   getItem(key: string): string | null {
     return this.data.get(key) ?? null;
   }
