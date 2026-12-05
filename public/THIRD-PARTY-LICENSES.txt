@@ -37,6 +37,14 @@ JMdict: the dictionary and the example words
   (https://www.edrdg.org/edrdg/licence.html).
   Taken from jmdict-simplified, https://github.com/scriptin/jmdict-simplified
 
+Example sentences
+  Tatoeba Project, https://tatoeba.org/
+  Creative Commons Attribution 2.0 France (CC BY 2.0 FR)
+  https://creativecommons.org/licenses/by/2.0/fr/
+  The sentences shipped here are the edited list distributed by the Electronic Dictionary
+  Research and Development Group as examples.utf, indexed to JMdict.
+  https://www.edrdg.org/wiki/index.php/Tanaka_Corpus
+
 JLPT level groupings
   Jonathan Waller's JLPT lists, http://www.tanos.co.uk/jlpt/
   Creative Commons Attribution (CC BY)

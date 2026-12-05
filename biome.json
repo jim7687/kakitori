@@ -12,6 +12,7 @@
       "!src/assets/data",
       "!src/data/jlpt-lists.json",
       "!src/data/dict-info.json",
+      "!src/data/corpus-sentences.json",
       "!tests/fixtures",
       "!.impeccable",
       "!tests/e2e/legacy-site",

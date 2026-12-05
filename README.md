@@ -7,6 +7,17 @@ connection at all; your progress stays on your device.
 
 **Open it:** https://jim7687.github.io/kakitori/
 
+## What changed in 2.1.2
+
+- **Real sentences, not a lone word.** Where a kanji has no sentence written for the app, the test uses an
+  example sentence from the Tatoeba list distributed by EDRDG (`examples.utf`, indexed to JMdict). The
+  reading of each word comes from that index, or from the one reading JMdict gives, and the word is kept
+  only when it splits into kanji and okurigana. A line that is only one word is not used. Built by
+  `tools/build-corpus-sentences.mjs` into `src/data/corpus-sentences.json`. About 2,300 kanji have a
+  sentence; the rest are left out.
+- Sentence tests still start with the sentences written for the app. The example sentences fill in the
+  kanji those do not cover.
+
 ## What changed in 2.1.1
 
 - **Sentence tests.** A Sentences tab on a kanji set. Each exercise is an explicit list of tokens in
