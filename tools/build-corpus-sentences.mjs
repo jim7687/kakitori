@@ -8,9 +8,9 @@
 // A sentence is kept only when every word's reading is either written in that index or is the one
 // reading JMdict gives, and the result splits cleanly into kanji and okurigana. One-word lines are
 // left out. The output is src/data/corpus-sentences.json.
-import { createInterface } from 'node:readline';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -143,7 +143,8 @@ function applySurface(head, reading, shown) {
 
 function loadDictReadings() {
   let text = '';
-  for (let i = 0; i < 7; i++) text += readFileSync(join(ROOT, `src/assets/data/dict/${String(i).padStart(2, '0')}.txt`), 'utf8');
+  for (let i = 0; i < 7; i++)
+    text += readFileSync(join(ROOT, `src/assets/data/dict/${String(i).padStart(2, '0')}.txt`), 'utf8');
   const nl = text.indexOf('\n');
   const header = JSON.parse(text.slice(0, nl));
   const body = Buffer.from(text.slice(nl + 1));
@@ -158,7 +159,7 @@ function loadDictReadings() {
   const forms = take('forms');
   const readings = take('readings');
   const map = new Map();
-  const clean = (s) => toHira(s.replace(/[\u0001-\u0004]/gu, ''));
+  const clean = (s) => toHira([...s].filter((ch) => ch.charCodeAt(0) > 4).join(''));
   for (let i = 0; i < forms.length; i++) {
     const reads = (readings[i] ?? '').split('\t').map(clean).filter(Boolean);
     if (!reads.length) continue;
@@ -205,10 +206,6 @@ function wordReading(token) {
   }
   const uniq = [...new Set(ok)];
   return uniq.length === 1 ? uniq[0] : null;
-}
-
-function partsOf(shown, reading) {
-  return splitParts(shown, reading);
 }
 
 function splitParts(surface, reading) {
@@ -339,7 +336,7 @@ for await (const line of rl) {
 
 const chosen = new Map();
 let covered = 0;
-for (const [c, list] of best) {
+for (const [, list] of best) {
   if (!list?.length) continue;
   covered++;
   for (const entry of list.slice(0, 2)) chosen.set(entry.id, entry);
@@ -351,10 +348,7 @@ for (const [c, list] of best) {
   index[c] = list.slice(0, 2).map((entry) => entry.id);
 }
 
-writeFileSync(
-  join(ROOT, 'src/data/corpus-sentences.json'),
-  JSON.stringify({ sentences, index }),
-);
+writeFileSync(join(ROOT, 'src/data/corpus-sentences.json'), JSON.stringify({ sentences, index }));
 console.log(
   JSON.stringify({
     scanned: seen,
