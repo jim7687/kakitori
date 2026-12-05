@@ -752,8 +752,11 @@ test('after an update, what is new is shown once; someone new is not told', asyn
   // This device ran 2.0.0 before.
   await seed(page, someProgress(), { version: '2.0.0' });
   await openApp(page, site);
-  const sheet = page.getByRole('dialog', { name: /What’s new in/ });
+  // 2.0.0 is behind more than one release, so the sheet lists each of them.
+  const sheet = page.getByRole('dialog', { name: 'What’s new' });
   await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText('Version 2.1.1');
+  await expect(sheet).toContainText('Version 2.1.0');
   await expect(sheet.locator('.news li').first()).toBeVisible();
   await sheet.getByRole('button', { name: 'Got it' }).click();
   await expect(sheet).toHaveCount(0);
