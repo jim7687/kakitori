@@ -8,11 +8,11 @@ import {
   beginRun,
   classifyKanji,
   countChoices,
-  countMatching,
   finishRun,
   gradeWord,
   matchingSentences,
   percent,
+  practicePool,
   priorLevels,
   scoreWords,
   segmentWord,
@@ -148,12 +148,20 @@ describe('which words are underlined', () => {
     expect([...set].filter((c) => !seen.has(c))).toEqual([]);
   });
 
-  test('a kanji with no prepared sentence is asked through a dictionary word', () => {
+  test('a kanji with no prepared sentence is asked inside a real example sentence', () => {
     expect(segmentWord('学校', 'がっこう')?.map((p) => p.k ?? p.h)).toEqual(['学', '校']);
     expect(segmentWord('学ぶ', 'まなぶ')?.map((p) => p.h)).toEqual(['まな', 'ぶ']);
     expect(segmentWord('今日', 'きょう')).toBeNull();
-    expect(countMatching(['学'], 'N5')).toBeGreaterThan(0);
-    expect(countMatching(['雇'], 'N5')).toBeGreaterThan(0);
+    const pool = practicePool(['印', '雇', '象'], 'N3');
+    expect(pool.length).toBeGreaterThan(0);
+    for (const exercise of pool) {
+      const text = exercise.tokens
+        .filter((token) => token.kind === 'text')
+        .map((token) => token.h)
+        .join('');
+      const words = exercise.tokens.filter((token) => token.kind === 'word');
+      expect(words.length > 1 || /[はをにでがもへとの]/.test(text), exercise.id).toBe(true);
+    }
   });
 
   test('nothing to ask returns no test', () => {

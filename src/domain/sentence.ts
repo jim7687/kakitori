@@ -19,6 +19,7 @@ import type {
   SentenceWordGrade,
   SentenceWordState,
 } from '../core/types';
+import { corpusExercise, corpusIds } from '../data/corpus';
 import { isLevel, LEVEL_OF } from '../data/jlpt';
 import { kanji } from '../data/kanji';
 import { SENTENCES, type SentenceExercise, type SentencePart, type SentenceToken } from '../data/sentences';
@@ -194,47 +195,18 @@ export function segmentWord(surface: string, reading: string): SentencePart[] | 
   return merged;
 }
 
-const EXAMPLE_LIMIT = 36;
-
-/** Dictionary words for kanji that have no prepared sentence. The written form is the dictionary's, not a guess. */
-export function exampleExercises(kanjiList: readonly string[], level: Level): SentenceExercise[] {
-  const setKanji = new Set(kanjiList);
-  const used = new Set<string>();
-  const out: SentenceExercise[] = [];
-  const per = new Map<string, number>();
-  for (const c of kanjiList) {
-    const info = kanji(c);
-    if (!info) continue;
-    for (const [surface, reading, gloss] of info.words) {
-      if (used.has(surface) || (per.get(c) ?? 0) >= 2 || out.length >= EXAMPLE_LIMIT) continue;
-      if (![...surface].includes(c)) continue;
-      if (![...reading].every((ch) => HIRAGANA_CHAR.test(ch))) continue;
-      const parts = segmentWord(surface, reading);
-      if (!parts?.some((p) => p.k)) continue;
-      const meaning = gloss.split(';')[0]?.trim() ?? '';
-      if (!meaning) continue;
-      const token: SentenceToken = {
-        kind: 'word',
-        h: parts.map((p) => p.h).join(''),
-        w: parts.map((p) => p.k ?? p.h).join(''),
-        parts,
-        m: meaning,
-      };
-      if (token.h !== reading || token.w !== surface) continue;
-      if (!isWord(token) || !wordEligible(token, setKanji, level)) continue;
-      if (!token.parts.some((p) => p.k && setKanji.has(p.k))) continue;
-      used.add(surface);
-      per.set(c, (per.get(c) ?? 0) + 1);
-      out.push({
-        id: `xw-${[...surface].map((ch) => ch.codePointAt(0)!.toString(16)).join('')}`,
-        tokens: [token, { kind: 'text', h: '。' }],
-      });
-    }
+function targetsKanji(exercise: SentenceExercise, c: string, setKanji: ReadonlySet<string>, level: Level): boolean {
+  for (const index of targetIndexes(exercise, setKanji, level)) {
+    const token = exercise.tokens[index];
+    if (isWord(token) && token.parts.some((part) => part.k === c)) return true;
   }
-  return out;
+  return false;
 }
 
-/** Prepared sentences that use the set, then dictionary words for kanji those sentences do not cover. */
+/**
+ * Prepared sentences first. Kanji they do not cover come from the Tatoeba examples, one real sentence
+ * each, never a dictionary word standing alone.
+ */
 export function practicePool(kanjiList: readonly string[], level: Level): SentenceExercise[] {
   const authored = matchingSentences(kanjiList, level);
   const covered = new Set<string>();
@@ -243,10 +215,23 @@ export function practicePool(kanjiList: readonly string[], level: Level): Senten
       if (token.kind === 'word') for (const part of token.parts) if (part.k) covered.add(part.k);
     }
   }
-  const extra = exampleExercises(
-    kanjiList.filter((c) => !covered.has(c)),
-    level,
-  );
+  const setKanji = new Set(kanjiList);
+  const still = new Set(kanjiList.filter((c) => !covered.has(c)));
+  const seen = new Set<string>();
+  const extra: SentenceExercise[] = [];
+  for (const c of kanjiList) {
+    if (!still.has(c)) continue;
+    for (const id of corpusIds(c)) {
+      const exercise = corpusExercise(id);
+      if (!exercise || !targetsKanji(exercise, c, setKanji, level)) continue;
+      if (!seen.has(id)) {
+        seen.add(id);
+        extra.push(exercise);
+      }
+      for (const other of still) if (targetsKanji(exercise, other, setKanji, level)) still.delete(other);
+      break;
+    }
+  }
   return [...authored, ...extra];
 }
 

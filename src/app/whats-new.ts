@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.1.2',
+    items: [
+      'Sentence tests use real sentences, including for kanji above N5. A word is no longer shown on its own.',
+      'The sentences are example sentences. Point at a word, or tap it, and the English sentence is there to help you remember.',
+      'A kanji that has no example sentence yet is left out, instead of being turned into a one-word line.',
+    ],
+  },
+  {
     version: '2.1.1',
     items: [
       'Sentence tests. On a kanji set, open Sentences. A sentence is shown in hiragana. Point at a word, or tap it, to see what it means, then write the whole word, including the hiragana that stay hiragana.',

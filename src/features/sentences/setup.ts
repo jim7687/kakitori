@@ -72,7 +72,7 @@ export function sentencePanel(
       (next) => change(next, count),
     ),
     note(
-      'Every sentence uses at least one kanji from this set. Prepared sentences come first. A kanji with no sentence yet is asked through a dictionary word, written the way that word is written. Other words are underlined only when their kanji are from a lower level: N5 adds none, N4 adds N5, N3 adds N5 and N4, N2 adds those plus N3, and N1 adds those plus N2.',
+      'Every sentence uses at least one kanji from this set. A few are written for the app; the rest are example sentences. A kanji with no real sentence yet is left out. Other words are underlined only when their kanji are from a lower level: N5 adds none, N4 adds N5, N3 adds N5 and N4, N2 adds those plus N3, and N1 adds those plus N2.',
     ),
     available
       ? note(`${available === 1 ? '1 sentence uses' : `${available} sentences use`} kanji from this set at ${level}.`)
