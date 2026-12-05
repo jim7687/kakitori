@@ -66,6 +66,104 @@ export interface SetStats {
 /** [box 0–5, day number it is due, lapses]. */
 export type SrsEntry = [box: number, due: number, lapses: number];
 
+/** One stroke the learner drew in a sentence test, reduced to a short polyline on the 109 board. */
+export interface SentenceStroke {
+  ok: boolean;
+  pts: [number, number][];
+}
+
+export interface SentenceCharGrade {
+  c: string;
+  kind: 'kanji' | 'kana';
+  result: 'correct' | 'incorrect' | 'unanswered';
+  /** Which score this kanji belongs to. Set kanji are never also counted as previous JLPT kanji. */
+  cat?: 'set' | 'prior';
+  ink?: SentenceStroke[];
+  /** Rejected strokes while this character was written. Not part of the score. */
+  misses?: number;
+}
+
+/** One underlined word after the learner has checked it, or skipped it. */
+export interface SentenceWordGrade {
+  status: 'answered' | 'skipped';
+  h: string;
+  expected: string;
+  /** Expected characters, with □ where one was missed or not accepted. */
+  shown: string;
+  wordOk: boolean;
+  okuriganaMiss: boolean;
+  chars: SentenceCharGrade[];
+}
+
+/** A word the learner has opened and not checked yet. */
+export interface SentenceDraft {
+  status: 'draft';
+  chars: { ok: boolean; ink?: SentenceStroke[]; misses?: number }[];
+}
+
+export type SentenceWordState = SentenceWordGrade | SentenceDraft;
+
+export interface SentenceCatScore {
+  correct: number;
+  incorrect: number;
+  unanswered: number;
+  total: number;
+}
+
+export interface SentenceScore {
+  set: SentenceCatScore;
+  prior: SentenceCatScore;
+  overall: SentenceCatScore;
+  wordsCorrect: number;
+  wordsAnswered: number;
+  okuriganaMisses: number;
+  skippedWords: number;
+  /** Kanji that were written incorrectly, once each, in the order they were met. */
+  wrongKanji: string[];
+}
+
+export interface SentenceSnapPart {
+  h: string;
+  word?: SentenceWordGrade;
+}
+
+export interface SentenceSnap {
+  id: string;
+  parts: SentenceSnapPart[];
+}
+
+/** A finished sentence test. Kept so a later version can still show it after the sentence list changes. */
+export interface SentenceTestRecord {
+  id: string;
+  t: number;
+  setId: string;
+  setName: string;
+  level: Level;
+  score: SentenceScore;
+  sentences: SentenceSnap[];
+}
+
+export interface SentenceSlot {
+  id: string;
+  /** Token indexes that were underlined when the test was built. */
+  targets: number[];
+}
+
+/** A sentence test that can be resumed. Optional on the stored state; older versions ignore it. */
+export interface SentenceTestRun {
+  id: string;
+  setId: string;
+  setName: string;
+  level: Level;
+  /** The set's kanji at the moment the test started. Later edits to the set do not change this test. */
+  kanji: string[];
+  q: SentenceSlot[];
+  i: number;
+  /** Keyed by `wordKey` (`exerciseId:tokenIndex`). */
+  words: Record<string, SentenceWordState>;
+  t: number;
+}
+
 /** A study or quiz session that can be resumed. */
 export interface Session {
   kind: SessionKind;
@@ -112,6 +210,10 @@ export interface AppState {
   /** Kana groups: writing test and quiz finished at least once. */
   kdone: Record<string, { w?: 1; q?: 1 }>;
   session: Session | null;
+  /** Sentence test in progress. Optional; a missing field means there is none. */
+  stest?: SentenceTestRun;
+  /** Finished sentence tests, newest first. Optional. */
+  shist?: SentenceTestRecord[];
   streak?: Streak;
   daily?: Daily;
   /**

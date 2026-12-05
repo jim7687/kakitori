@@ -1,0 +1,221 @@
+/* Sentence tests. The writing board itself is the one in practice.css. */
+
+.st-overview {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.st-hero {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px var(--g) 8px;
+  text-align: center;
+}
+
+.st-hero .note {
+  max-width: 36em;
+}
+
+.st-foot {
+  padding: 8px var(--g) 12px;
+}
+
+.st-line,
+.st-line :lang(ja),
+.st-read,
+.st-read :lang(ja),
+.st-form,
+.st-form :lang(ja) {
+  font-family: var(--fk);
+  font-weight: 600;
+}
+
+.st-line {
+  max-width: 16em;
+  margin: 0;
+  font-size: clamp(1.7rem, 7.2vw, 2.5rem);
+  line-height: 1.55;
+  text-align: center;
+}
+
+/* In the writing prompt the sentence stays readable and wraps, and the board keeps the room. */
+.w-prompt .st-line {
+  max-width: none;
+  font-size: clamp(1.15rem, 4.6vw, 1.45rem);
+  line-height: 1.65;
+}
+
+.st-result-line {
+  max-width: none;
+  margin: 0 0 8px;
+  font-size: clamp(1.2rem, 4.8vw, 1.6rem);
+}
+
+.st-read {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.st-word,
+.st-static {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0.12em 0.08em 0.08em;
+  vertical-align: baseline;
+}
+
+.st-word {
+  min-width: 44px;
+  min-height: 44px;
+  border-bottom: 2px solid var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.st-word[data-state="current"] {
+  background: var(--acs);
+  border-bottom-color: var(--ac);
+}
+
+.st-word[data-state="draft"] {
+  border-bottom-color: var(--oc);
+}
+
+.st-word[data-state="ok"] {
+  border-bottom-color: var(--ok);
+}
+
+.st-word[data-state="bad"] {
+  border-bottom-color: var(--bad);
+}
+
+.st-word[data-state="skip"] {
+  border-bottom-style: dashed;
+  color: var(--mu);
+}
+
+.st-word-actions {
+  justify-content: center;
+}
+
+.st-gloss {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--mu);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.st-gloss:empty {
+  min-height: 0;
+}
+
+.w-prompt .st-gloss {
+  min-height: 0;
+}
+
+.st-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.st-scroll {
+  min-height: 0;
+  overflow: auto;
+  padding: 12px var(--g) 16px;
+}
+
+.st-field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.st-review {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+}
+
+.st-form {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.st-inks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.st-inkfig {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+.st-inkfig figcaption {
+  font-family: var(--fk);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.st-ink {
+  width: 72px;
+  height: 72px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r);
+}
+
+.st-ink polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-ink polyline.bad {
+  stroke: var(--bad);
+}
+
+.st-done {
+  padding-bottom: 8px;
+}
+
+@media (max-height: 520px) {
+  .st-hero {
+    align-content: start;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .st-line {
+    font-size: 1.35rem;
+  }
+
+  .st-read {
+    font-size: 1.35rem;
+  }
+}

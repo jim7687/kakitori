@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.1.1',
+    items: [
+      'Sentence tests. On a kanji set, open Sentences. A sentence is shown in hiragana. Point at a word, or tap it, to see what it means, then write the whole word, including the hiragana that stay hiragana.',
+      'The sentences use kanji from the set you picked. Words from levels you have already studied can appear in the same sentence.',
+      'Skip a word and come back to it. It stays open until you write it or end the test.',
+      'A stroke you redraw is not marked wrong. At the end, kanji that took more than one try can be added to a set you have, or to a new one.',
+      'In a sentence test, looped kana such as ま, す and ほ are easier to write.',
+    ],
+  },
+  {
     version: '2.1.0',
     items: [
       'The whole dictionary: more than 200,000 words instead of 33,000, each with all of its meanings. It works offline like everything else.',

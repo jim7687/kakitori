@@ -44,9 +44,32 @@ export function resample(p: readonly Point[], n: number = SAMPLES): UserStroke {
   return { pts: out, T: total };
 }
 
+/**
+ * The stroke turns back on itself, as the loop of ま, す or ほ does. A hand rarely lands that curl on the
+ * same spot as the template, so a sentence test gives those strokes more room.
+ */
+export function strokeFoldsBack(r: RefStroke): boolean {
+  // A smooth loop never snaps between two samples, so the turn is added up along the stroke.
+  let turn = 0;
+  const pts = r.pts;
+  for (let i = 2; i < pts.length; i++) {
+    const ax = pts[i - 1]![0] - pts[i - 2]![0];
+    const ay = pts[i - 1]![1] - pts[i - 2]![1];
+    const bx = pts[i]![0] - pts[i - 1]![0];
+    const by = pts[i]![1] - pts[i - 1]![1];
+    const ma = Math.hypot(ax, ay);
+    const mb = Math.hypot(bx, by);
+    if (ma < 0.6 || mb < 0.6) continue;
+    turn += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+  }
+  return Math.abs(turn) > Math.PI * 0.9;
+}
+
 /** True when drawn stroke `u` is template stroke `r` within tolerance `k` (board units). */
-export function strokeMatches(u: UserStroke, r: RefStroke, k: number): boolean {
+export function strokeMatches(u: UserStroke, r: RefStroke, k: number, easeLoops = false): boolean {
   const n = SAMPLES;
+  // Extra room only when the template curls and the drawing does too. A straight line still has to fit.
+  const loop = easeLoops && strokeFoldsBack(r) && strokeFoldsBack({ d: '', pts: u.pts, L: u.T });
   let d = 0;
   for (let i = 0; i < n; i++) d += dist(u.pts[i]!, r.pts[i]!);
   d /= n;
@@ -58,15 +81,20 @@ export function strokeMatches(u: UserStroke, r: RefStroke, k: number): boolean {
     const b: Point = [u.pts[n - 1]![0] - u.pts[0]![0], u.pts[n - 1]![1] - u.pts[0]![1]];
     const ma = Math.hypot(a[0], a[1]);
     const mb = Math.hypot(b[0], b[1]);
-    if (ma > 8 && mb > 4) sameDirection = (a[0] * b[0] + a[1] * b[1]) / (ma * mb) > 0.5;
+    if (ma > 8 && mb > 4) sameDirection = (a[0] * b[0] + a[1] * b[1]) / (ma * mb) > (loop ? -0.2 : 0.5);
   }
+  const shape = loop ? k * 1.45 : k;
+  const start = loop ? k * 2.4 : k * 1.4;
+  const end = loop ? k * 2.8 : k * 1.5;
+  const short = loop ? 0.28 : 0.4;
+  const long = loop ? 3.2 : 2.2;
   return (
-    d <= k &&
-    dist(u.pts[0]!, r.pts[0]!) <= k * 1.4 &&
-    dist(u.pts[n - 1]!, r.pts[n - 1]!) <= k * 1.5 &&
+    d <= shape &&
+    dist(u.pts[0]!, r.pts[0]!) <= start &&
+    dist(u.pts[n - 1]!, r.pts[n - 1]!) <= end &&
     sameDirection &&
-    lengthRatio > 0.4 &&
-    lengthRatio < 2.2
+    lengthRatio > short &&
+    lengthRatio < long
   );
 }
 
@@ -80,18 +108,24 @@ export type Verdict =
     };
 
 /** Judges a drawn stroke against stroke `index` of the template `strokes`. */
-export function judge(u: UserStroke, strokes: readonly RefStroke[], index: number, k: number): Verdict {
-  if (strokeMatches(u, strokes[index]!, k)) return { ok: true };
-  if (strokeMatches({ pts: [...u.pts].reverse(), T: u.T }, strokes[index]!, k)) {
+export function judge(
+  u: UserStroke,
+  strokes: readonly RefStroke[],
+  index: number,
+  k: number,
+  easeLoops = false,
+): Verdict {
+  if (strokeMatches(u, strokes[index]!, k, easeLoops)) return { ok: true };
+  if (strokeMatches({ pts: [...u.pts].reverse(), T: u.T }, strokes[index]!, k, easeLoops)) {
     return { ok: false, reason: 'direction', message: 'Wrong direction. Draw this stroke the other way.' };
   }
   for (let j = index + 1; j < strokes.length; j++) {
-    if (strokeMatches(u, strokes[j]!, k)) {
+    if (strokeMatches(u, strokes[j]!, k, easeLoops)) {
       return { ok: false, reason: 'later', message: `That is stroke ${j + 1}. Stroke ${index + 1} comes first.` };
     }
   }
   for (let j = 0; j < index; j++) {
-    if (strokeMatches(u, strokes[j]!, k)) {
+    if (strokeMatches(u, strokes[j]!, k, easeLoops)) {
       return { ok: false, reason: 'earlier', message: `Stroke ${j + 1} is already written.` };
     }
   }

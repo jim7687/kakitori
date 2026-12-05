@@ -24,6 +24,12 @@ export interface BoardOptions {
   say(text: string, tone?: Tone): void;
   /** A stroke was accepted, marked correct or taken back. */
   progress(): void;
+  /** The learner finished a stroke. Sentence tests keep the line so a result can show it again. */
+  drawn?(points: Point[], ok: boolean): void;
+  /** Strictness for this board. Defaults to the writing setting. Read when the stroke ends. */
+  tolerance?(): number;
+  /** Give a looping stroke, such as ま, す or ほ, more room than a straight one. */
+  easeLoops?: boolean;
 }
 
 export interface Board {
@@ -281,14 +287,16 @@ export function createBoard(o: BoardOptions): Board {
       line.remove();
       return;
     }
-    const verdict = judge(resample(points), strokes, index, S.cfg.tol);
+    const verdict = judge(resample(points), strokes, index, o.tolerance?.() ?? S.cfg.tol, o.easeLoops === true);
     if (verdict.ok) {
       line.remove();
       addInk(template);
       attempt.accept();
+      o.drawn?.(points, true);
       o.progress();
       return;
     }
+    o.drawn?.(points, false);
     line.setAttribute('points', points.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' '));
     line.setAttribute('class', 'ink-bad');
     setTimeout(() => line.remove(), 700);
