@@ -8,12 +8,14 @@ import {
   beginRun,
   classifyKanji,
   countChoices,
+  countMatching,
   finishRun,
   gradeWord,
   matchingSentences,
   percent,
   priorLevels,
   scoreWords,
+  segmentWord,
   sentenceHiragana,
   sentenceIssues,
   sentenceTolerance,
@@ -144,6 +146,14 @@ describe('which words are underlined', () => {
       }
     }
     expect([...set].filter((c) => !seen.has(c))).toEqual([]);
+  });
+
+  test('a kanji with no prepared sentence is asked through a dictionary word', () => {
+    expect(segmentWord('学校', 'がっこう')?.map((p) => p.k ?? p.h)).toEqual(['学', '校']);
+    expect(segmentWord('学ぶ', 'まなぶ')?.map((p) => p.h)).toEqual(['まな', 'ぶ']);
+    expect(segmentWord('今日', 'きょう')).toBeNull();
+    expect(countMatching(['学'], 'N5')).toBeGreaterThan(0);
+    expect(countMatching(['雇'], 'N5')).toBeGreaterThan(0);
   });
 
   test('nothing to ask returns no test', () => {
