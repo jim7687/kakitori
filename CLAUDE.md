@@ -30,8 +30,8 @@ is the contract. In short:
 - The way back is Actions → "Test and publish" → Run workflow, with the commit of the last good release (the
   last 1.x is `b0f251b`).
 - For a release: raise `version` in `package.json` (the app shows it), put an entry at the top of
-  `src/app/whats-new.ts` in the words of someone using the app, and add a "What changed" section to the
-  README.
+  `src/app/whats-new.ts` in the words of someone using the app, and add a section at the top of
+  `CHANGELOG.md`. Release notes do not go in the README.
 
 ## Working on it
 

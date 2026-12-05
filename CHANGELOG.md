@@ -1,0 +1,101 @@
+# Changelog
+
+What changed in each release, for people working on Kakitori. The short list shown in the app lives in
+`src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
+one. Do not put release notes in `README.md`.
+
+## Unreleased
+
+- Sentence tests warn that they are in beta before they start. Sentences or readings may be wrong.
+- Resetting progress waits three seconds before Proceed can be pressed.
+
+## 2.1.2
+
+- **Real sentences, not a lone word.** Where a kanji has no sentence written for the app, the test uses an
+  example sentence from the Tatoeba list distributed by EDRDG (`examples.utf`, indexed to JMdict). The
+  reading of each word comes from that index, or from the one reading JMdict gives, and the word is kept
+  only when it splits into kanji and okurigana. A line that is only one word is not used. Built by
+  `tools/build-corpus-sentences.mjs` into `src/data/corpus-sentences.json`. About 2,300 kanji have a
+  sentence; the rest are left out.
+- Sentence tests still start with the sentences written for the app. The example sentences fill in the
+  kanji those do not cover.
+
+## 2.1.1
+
+- **Sentence tests.** A Sentences tab on a kanji set. Each exercise is an explicit list of tokens in
+  `src/data/sentences.ts`: the hiragana, the written form, and a short English gloss. The app does not guess
+  a word boundary or a reading. A word is underlined only when every kanji in it is in the chosen set or on a
+  lower JLPT level than the one selected. The set wins, so a kanji is never scored in both. A sentence is
+  used only when it contains at least one kanji from the set.
+- You write the whole word on the usual board, one character at a time, with the character hidden. The
+  hiragana ending has to be there: 行ます is not accepted as 行きます. A rejected stroke is remembered and is
+  not part of the score. On the result, kanji that took more than one try can be added to a set.
+- Skipping a word leaves it open. Pointing at a word, or the first tap on a phone, shows its meaning.
+- In a sentence test, a stroke that loops (ま, す, ほ) is matched with more room than a straight stroke. The
+  checker used by ordinary writing practice is unchanged.
+- Finished tests are kept on the device (the last 20) and travel in a backup file. Older backups still open,
+  and a backup from before this version does not erase them. The short backup codes are unchanged.
+
+## 2.1
+
+- **The whole dictionary.** All of JMdict: 219,368 words instead of 33,501, each with every sense (1.x kept
+  four at most), the remarks the dictionary makes on a sense, the words it points to, and the forms a word is
+  rarely written in. It is searched as text in a worker (`src/domain/dict-search.ts`), answers while you
+  type, and all of it is saved for offline use.
+- **Suggestions that are yours.** With nothing typed, the dictionary shows the kanji you are studying (due
+  for review, missed, next in your set) and common words written with them, instead of the same examples for
+  everyone. Someone who has not studied anything yet sees none.
+- **Updates you can see.** A new version shows itself while it downloads, with how far it is, then offers
+  Restart; after the restart the app says once what changed (Settings keeps the list; for a release, add an
+  entry at the top of `src/app/whats-new.ts`).
+- **Install.** A card on Home and a row in Settings with an Install button. It opens the browser's own
+  install dialog where there is one (Android, desktop Chromium). On iPhone and iPad no web page can do that;
+  there the button shows the three taps it takes, with a backup code first, because the installed app starts
+  with empty storage.
+- The tabs at the bottom move between places and add no steps to Back.
+- A quick second tap is a second tap and never a zoom, in every browser; the installed app does not pinch-zoom
+  (the text size setting is there for that).
+- The status bar and the browser's own bars follow the theme chosen in the app. iOS 26 and later take that
+  colour from the page and not from `theme-color`: from an element fixed along the edge of the window, which is
+  what the two strips at the top of `index.html` are (the comment there says what iOS asks of them).
+- Sliders respond along their whole length. The icons are drawn from one vector drawing
+  (`src/assets/img/mark.svg`) and are sharp at every size.
+- The note about supporting the app comes after the first completed set and then every 3 to 5 sessions; for
+  people who say they already support it, every 10 to 15. Ko-fi cannot tell a static site who has donated,
+  so this is the user's word: a button on the note, a checkbox under Settings → About, or the link
+  `https://jim7687.github.io/kakitori/#/thanks`, which can go into the thank-you message on Ko-fi.
+
+## 2.0
+
+Kakitori 1.x was one 8.5 MB HTML file. 2.0 is the same app with the same data and the same stored progress,
+rebuilt so that it behaves like an app on a phone and so that it can be worked on.
+
+For the people using it:
+
+- Nothing zooms on a double tap, the page never bounces or scrolls sideways, text fields do not pull the view in.
+- Back works: the system button and the swipe go back one screen (and close a sheet first), with the list where
+  you left it. A reload stays on the screen you were on.
+- Tabs at the bottom (Home, Kana, Kanji, Dictionary, Settings); a writing screen that takes the whole display,
+  with the board as large as it fits.
+- Works offline from the first visit, including the fonts, every stroke file and the dictionary. A new version
+  is announced and applied when you say so, never in the middle of a session.
+- Starts faster and needs less data (measured in the README).
+- Fixes: a backup code no longer loses kana results; a search for `hone` finds 骨; a stroke the system
+  interrupts is not counted as a mistake; unreadable stored data is set aside instead of being overwritten.
+
+Small things that work differently from 1.8.3, on purpose:
+
+- While writing, the actions are Undo, Hint (plays the next stroke; Reveal in recall mode), Mark correct and
+  Info. The stroke order that “Order” used to play is in Info, with “Watch it written”. When a character is
+  finished, Next takes the place of Hint and Mark correct.
+- After a clean repeat under “Repeat until perfect” the message says that the character will come back
+  (1.8.3 said “Correct.” and brought it back anyway).
+- A kana tile opens a sheet with its sound and stroke order. “Only missed ones” is offered for kana groups too.
+- Next and Previous in Learn replace the card, so Back leaves Learn in one step.
+- The set editor has Done; the backup file carries the date in its name.
+- The fonts are part of the app; nothing is requested from Google or any other third party.
+- New in Settings: text size, vibration on a wrong stroke (phones), offline status, install, check for updates.
+
+For the people working on it: TypeScript modules, unit tests pinned to what 1.8.3 returned for the same
+input, end-to-end tests on Android, iPhone and desktop profiles (strokes drawn with real pointer input, offline
+starts, the move from 1.x, accessibility), and a workflow that tests and publishes every push to `main`.
