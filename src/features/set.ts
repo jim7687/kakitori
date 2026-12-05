@@ -295,7 +295,7 @@ export function setScreen(ctx: ScreenContext): ScreenResult {
       ['learn', 'Learn'],
       ['write', 'Write'],
       ['quiz', 'Quiz'],
-      ['sentences', 'Sentences'],
+      ['sentences', 'Sentences (Beta)'],
     ],
     tab,
     select,
