@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   blocked,
+  clearStoredData,
   DEFAULT_CONFIG,
   initStore,
   loadState,
@@ -56,6 +57,23 @@ describe('loading stored data', () => {
     initStore(null);
     expect(blocked).toBe(true);
     expect(() => save()).not.toThrow();
+  });
+
+  test('clearing stored data leaves a first visit and keeps unrelated keys', () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    local.setItem(STORAGE_KEY, '{"v":1}');
+    local.setItem('kk2.ui', '{"version":"2.1.2"}');
+    local.setItem('kakitori.corrupt.9', 'broken');
+    local.setItem('other', 'keep');
+    session.setItem('kk2.nav', '[]');
+    clearStoredData(local, session);
+    expect(local.getItem(STORAGE_KEY)).toBeNull();
+    expect(local.getItem('kk2.ui')).toBeNull();
+    expect(local.getItem('kakitori.corrupt.9')).toBeNull();
+    expect(local.getItem('other')).toBe('keep');
+    expect(session.getItem('kk2.nav')).toBeNull();
+    expect(loadState(local).state.sets).toEqual([]);
   });
 });
 

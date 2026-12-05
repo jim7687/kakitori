@@ -13,6 +13,7 @@ import {
   someProgress,
   storedState,
   test,
+  VERSION,
   visit,
 } from './support/app';
 import { ROOT } from './support/paths';
@@ -539,4 +540,66 @@ test('when the browser refuses to store anything, the app still runs and says wh
   await expect(page.locator('.board')).toBeVisible();
   await visit(page, '/settings');
   await expect(title(page)).toContainText('Settings');
+});
+
+test('starting a sentence test shows the beta notice first', async ({ page, site }) => {
+  await openApp(page, site, '/set/jlpt-N5-1/sentences');
+  await page.getByRole('button', { name: /^Start \d+ sentences?$/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Sentence tests are in beta' });
+  await expect(sheet).toContainText(
+    'This feature is still being tested and is available as a beta. Sentences or readings may be wrong, and the app may not work correctly.',
+  );
+  await expect(page).toHaveURL(/\/set\/jlpt-N5-1\/sentences/);
+  await sheet.getByRole('button', { name: 'Start' }).click();
+  await expect(page).toHaveURL(/#\/sentence$/);
+  await expect(page.locator('.st-overview, .st-line, .w-view').first()).toBeVisible();
+});
+
+test('reset progress waits three seconds, then starts over', async ({ page, site }) => {
+  await openApp(page, site, '/');
+  await page.evaluate(
+    ([json, version]) => {
+      localStorage.setItem('kakitori', json);
+      localStorage.setItem('kk2.ui', JSON.stringify({ version }));
+      localStorage.setItem('kakitori.corrupt.9', 'broken');
+    },
+    [JSON.stringify(someProgress()), VERSION] as const,
+  );
+  await page.reload();
+  await ready(page);
+  await expect(page.getByText('Good to see you again.')).toBeVisible();
+  await visit(page, '/settings');
+  await page.clock.install();
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Warning' });
+  await expect(sheet).toContainText(
+    'This will delete all of your progress and cannot be undone. Do you want to proceed?',
+  );
+  const proceed = sheet.getByRole('button', { name: /Proceed/ });
+  await expect(proceed).toBeDisabled();
+  await expect(proceed).toHaveText('Proceed (3)');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet).toBeHidden();
+  expect((await storedState(page)).sets).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  await expect(proceed).toBeDisabled();
+  await page.clock.fastForward(1000);
+  await expect(proceed).toHaveText('Proceed (2)');
+  await page.clock.fastForward(2000);
+  await expect(proceed).toBeEnabled();
+  await expect(proceed).toHaveText('Proceed');
+  await page.clock.resume();
+  await proceed.click();
+  await ready(page);
+  await expect(page.getByText('Welcome to Kakitori.')).toBeVisible();
+  const left = await page.evaluate(() => ({
+    progress: localStorage.getItem('kakitori'),
+    ui: localStorage.getItem('kk2.ui'),
+    corrupt: Object.keys(localStorage).filter((key) => key.startsWith('kakitori.corrupt.')),
+  }));
+  expect(left.progress).toBeNull();
+  expect(left.corrupt).toEqual([]);
+  // A first visit records the version it started on, and nothing else.
+  expect(JSON.parse(left.ui ?? '{}')).toEqual({ version: VERSION });
 });

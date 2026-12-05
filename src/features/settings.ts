@@ -18,7 +18,7 @@ import { RELEASES, showWhatsNew } from '../app/whats-new';
 import { type Child, fill, h, ja } from '../core/dom';
 import { type IconName, icon } from '../core/icons';
 import { canVibrate, isIOS, isStandalone } from '../core/platform';
-import { recovered, recoveredData, S, save } from '../core/store';
+import { clearStoredData, recovered, recoveredData, S, save } from '../core/store';
 import dictInfo from '../data/dict-info.json';
 import {
   button,
@@ -35,6 +35,7 @@ import {
   status,
   storageWarning,
 } from '../ui/kit';
+import { openSheet } from '../ui/sheet';
 import { downloadText } from './backup';
 import { install } from './install';
 import { writingSettings } from './writing-settings';
@@ -223,6 +224,46 @@ function recoveredNotice(): HTMLElement | null {
   );
 }
 
+/** Asks before deleting everything on this device. Proceed stays grey for three seconds. */
+function confirmReset(): void {
+  let left = 3;
+  let timer = 0;
+  const proceed = button(`Proceed (${left})`, {
+    variant: 'danger',
+    attrs: { disabled: true },
+    onclick: () => {
+      window.clearInterval(timer);
+      try {
+        clearStoredData(localStorage, sessionStorage);
+      } catch {
+        return;
+      }
+      location.hash = '#/';
+      location.reload();
+    },
+  });
+  proceed.classList.add('btn-wait');
+  const sheet = openSheet({
+    title: 'Warning',
+    onClose: () => window.clearInterval(timer),
+    content: [
+      note('This will delete all of your progress and cannot be undone. Do you want to proceed?'),
+      h('div', { class: 'btns' }, button('Cancel', { onclick: () => sheet.close() }), proceed),
+    ],
+  });
+  timer = window.setInterval(() => {
+    left -= 1;
+    if (left > 0) {
+      proceed.textContent = `Proceed (${left})`;
+      return;
+    }
+    window.clearInterval(timer);
+    proceed.classList.remove('btn-wait');
+    proceed.disabled = false;
+    proceed.textContent = 'Proceed';
+  }, 1000);
+}
+
 export function settingsScreen(): Screen {
   const app = appSection();
   const browserTab = isIOS() && !isStandalone();
@@ -280,6 +321,7 @@ export function settingsScreen(): Screen {
             ? ' Safari can clear the data of a website that has not been opened for seven days. Add Kakitori to the Home Screen, or keep a backup.'
             : '',
         ),
+        button('Reset progress', { variant: 'danger', onclick: confirmReset }),
       ),
       app.el,
       h('footer', { class: 'foot foot-phone' }, supportNote()),

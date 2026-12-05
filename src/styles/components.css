@@ -132,6 +132,13 @@ mark.hl {
 .btn:disabled {
   opacity: 0.55;
 }
+/* A destructive button that is waiting out its countdown: grey, not faded red. */
+.btn.btn-wait:disabled {
+  opacity: 1;
+  color: var(--mu);
+  background: var(--sf);
+  border-color: var(--ln);
+}
 .btn-primary {
   background: var(--acf);
   border-color: var(--acf);
