@@ -5,7 +5,14 @@ import { S, save } from '../../core/store';
 import type { Level, StudySet } from '../../core/types';
 import { JLPT, LEVELS } from '../../data/jlpt';
 import { setTitle } from '../../data/sets';
-import { beginRun, countChoices, countMatching, percent } from '../../domain/sentence';
+import {
+  beginRun,
+  countChoices,
+  countMatching,
+  loadSentenceExamples,
+  percent,
+  sentenceExamplesReady,
+} from '../../domain/sentence';
 import { button, linkButton, note, row, rows, section, segmented } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 
@@ -15,6 +22,22 @@ export function sentencePanel(
   count: number,
   change: (level: Level, count: number) => void,
 ): Child[] {
+  if (!sentenceExamplesReady()) {
+    const status = note('Loading example sentences.');
+    const retry = button('Try again', { onclick: () => change(level, count) });
+    retry.hidden = true;
+    void loadSentenceExamples().then(
+      () => {
+        if (status.isConnected) change(level, count);
+      },
+      () => {
+        if (!status.isConnected) return;
+        status.textContent = 'The example sentences could not be loaded. Check your connection and try again.';
+        retry.hidden = false;
+      },
+    );
+    return [status, retry];
+  }
   const available = countMatching(set.kanji, level);
   const choices = countChoices(available);
   const use = choices.includes(count) ? count : (choices.at(-1) ?? 0);
