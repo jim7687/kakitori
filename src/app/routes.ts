@@ -7,6 +7,8 @@ import { kanjiScreen, levelScreen } from '../features/kanji';
 import { learnDoneScreen, learnScreen } from '../features/learn';
 import { doneScreen } from '../features/practice/done';
 import { practiceScreen } from '../features/practice/index';
+import { sentenceDoneScreen } from '../features/sentences/done';
+import { sentencePlayScreen } from '../features/sentences/play';
 import { editScreen, setScreen } from '../features/set';
 import { aboutScreen, licencesScreen, settingsScreen, thanksScreen } from '../features/settings';
 import type { Route } from './screen';
@@ -18,11 +20,13 @@ export const ROUTES: Route[] = [
   { pattern: /^\/kanji$/, screen: kanjiScreen },
   { pattern: /^\/kanji\/level\/([^/]+)$/, screen: levelScreen },
   { pattern: /^\/set\/([^/]+)\/edit$/, screen: editScreen },
-  { pattern: /^\/set\/([^/]+)(?:\/(learn|write|quiz))?$/, screen: setScreen },
+  { pattern: /^\/set\/([^/]+)(?:\/(learn|write|quiz|sentences))?$/, screen: setScreen },
   { pattern: /^\/learn\/([^/]+)\/done$/, screen: learnDoneScreen },
   { pattern: /^\/learn\/([^/]+)\/(\d+)$/, screen: learnScreen },
   { pattern: /^\/practice$/, screen: practiceScreen },
   { pattern: /^\/done$/, screen: doneScreen },
+  { pattern: /^\/sentence\/done\/([^/]+)$/, screen: sentenceDoneScreen },
+  { pattern: /^\/sentence$/, screen: sentencePlayScreen },
   { pattern: /^\/dict$/, screen: dictScreen },
   { pattern: /^\/word\/(\d+)$/, screen: wordScreen },
   { pattern: /^\/k\/([^/]+)$/, screen: kanjiPageScreen },

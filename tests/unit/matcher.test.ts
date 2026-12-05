@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { judge, type Point, type RefStroke, resample, strokeMatches } from '../../src/domain/matcher';
+import { judge, type Point, type RefStroke, resample, strokeFoldsBack, strokeMatches } from '../../src/domain/matcher';
 import { fixture } from './helpers/data';
 
 interface Case {
@@ -87,5 +87,27 @@ describe('matcher rules', () => {
       message: 'Stroke 1 is already written.',
     });
     expect(judge(resample(line(80, 55, 20, 55)), strokes, 1, 17)).toMatchObject({ ok: false, reason: 'direction' });
+  });
+
+  test('a stroke that loops, like ま, is given more room than a straight one', () => {
+    const hook = (): Point[] => {
+      const pts: Point[] = [];
+      for (let i = 0; i < 12; i++) pts.push([40, 10 + i * 5]);
+      for (let i = 1; i <= 10; i++) {
+        const a = Math.PI * (0.2 - (i / 10) * 1.35);
+        pts.push([40 + Math.cos(a) * 18, 65 + Math.sin(a) * 16]);
+      }
+      const last = pts.at(-1)!;
+      for (let i = 1; i <= 8; i++) pts.push([last[0] + i * 3, last[1] + i * 2]);
+      return pts;
+    };
+    expect(strokeFoldsBack(ref(line(20, 20, 80, 80)))).toBe(false);
+    const sampled = resample(hook());
+    const loop: RefStroke = { d: '', pts: sampled.pts, L: sampled.T };
+    expect(strokeFoldsBack(loop)).toBe(true);
+    const shifted = resample(hook().map(([x, y], i) => (i > 16 ? [x + 46, y + 12] : [x, y])));
+    expect(strokeMatches(shifted, loop, 24)).toBe(false);
+    expect(strokeMatches(shifted, loop, 24, true)).toBe(true);
+    expect(strokeMatches(resample(line(10, 20, 100, 24)), loop, 24, true)).toBe(false);
   });
 });

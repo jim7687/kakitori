@@ -450,12 +450,14 @@ textarea.input {
   display: flex;
   gap: 24px;
   border-bottom: 1px solid var(--ln);
+  overflow-x: auto;
 }
 /* The target reaches 8px past the word on each side (and is never under 44px); the margins take that back,
    so the words keep their distance and the underline, drawn apart, keeps the width of the word. */
 .tabsbar button {
   position: relative;
   display: grid;
+  flex-shrink: 0;
   justify-items: center;
   min-width: 44px;
   min-height: 44px;

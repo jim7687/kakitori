@@ -3,6 +3,7 @@
 // The storage key and schema are shared with Kakitori 1.x (see types.ts). Loading is tolerant: a field with
 // the wrong shape is repaired or reset on its own, unknown fields are kept, and data that cannot be parsed
 // at all is copied aside before the app starts empty, so a later save can never destroy the only copy.
+import { normalizeHistory, normalizeRun } from '../domain/sentence';
 import type { AppState, Config, Daily, ItemStat, Session, SetStats, SrsEntry, StoredSet, Streak } from './types';
 
 export const STORAGE_KEY = 'kakitori';
@@ -132,6 +133,12 @@ export function repairState(raw: unknown): AppState {
     return done;
   });
   state.session = repairSession(state.session);
+  const sentenceRun = normalizeRun(state.stest);
+  if (sentenceRun) state.stest = sentenceRun;
+  else delete state.stest;
+  const sentenceHistory = normalizeHistory(state.shist);
+  if (sentenceHistory.length) state.shist = sentenceHistory;
+  else delete state.shist;
   state.cfg = repairConfig(state.cfg);
 
   const streak = state.streak as unknown;

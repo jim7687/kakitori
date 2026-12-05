@@ -404,6 +404,10 @@ A Sheet card with the question (a glyph at 4.5rem, or a meaning in Mincho) centr
 ### The seal
 済 in Mincho 600 at 1.875rem, vermilion, inside a 56px square with a 2px vermilion border and 6px radius, turned 4 degrees to the left. It appears on finished work and nowhere else. When it appears it comes down from 1.7 times its size and 14 degrees of turn in 0.34s, accelerating and stopping dead (`cubic-bezier(0.55, 0, 0.9, 0.3)`), as a seal does on paper. Its small form is the week strip on Home: a day that was completed shows 済 at 1.0625rem in a square with a 1.5px vermilion border, turned the same 4 degrees, without animation.
 
+### Sentence tests
+
+A fourth study tab, Sentences, on a kanji set. The sentence fills the middle of the screen in Mincho, centred, in hiragana, and wraps with the window. It is not a fixed strip. A word the learner may write is a button with a 2px ink underline and a 44px target; the state is only the underline (and Ink wash behind the word while its board is open): ochre while a word is started, moss when the whole word is right, Error red when it is not, a dashed Faded-ink line when it was skipped. Pointing at a word, or tapping it, shows its short English gloss under the sentence. A second tap, or a click where the pointer can hover, opens the writing board: an empty square, as in recall, because the template would show the answer. Strict, normal and lenient still apply, with more room than tracing, and a looping stroke such as ま, す or ほ is given more room again. Skipping a word leaves it open. A stroke that is redrawn is not announced in the score. At the end, a kanji that took more than one try can be added to a set or put in a new one. The sentence stays above the board and wraps. The result uses the seal, the same stat row as a finished session, and one card per word with the reading, the written form, and small 72px boards of the strokes that were drawn.
+
 ## Do's and Don'ts
 
 ### Do:

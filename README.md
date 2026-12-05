@@ -7,6 +7,22 @@ connection at all; your progress stays on your device.
 
 **Open it:** https://jim7687.github.io/kakitori/
 
+## What changed in 2.1.1
+
+- **Sentence tests.** A Sentences tab on a kanji set. Each exercise is an explicit list of tokens in
+  `src/data/sentences.ts`: the hiragana, the written form, and a short English gloss. The app does not guess
+  a word boundary or a reading. A word is underlined only when every kanji in it is in the chosen set or on a
+  lower JLPT level than the one selected. The set wins, so a kanji is never scored in both. A sentence is
+  used only when it contains at least one kanji from the set.
+- You write the whole word on the usual board, one character at a time, with the character hidden. The
+  hiragana ending has to be there: 行ます is not accepted as 行きます. A rejected stroke is remembered and is
+  not part of the score. On the result, kanji that took more than one try can be added to a set.
+- Skipping a word leaves it open. Pointing at a word, or the first tap on a phone, shows its meaning.
+- In a sentence test, a stroke that loops (ま, す, ほ) is matched with more room than a straight stroke. The
+  checker used by ordinary writing practice is unchanged.
+- Finished tests are kept on the device (the last 20) and travel in a backup file. Older backups still open,
+  and a backup from before this version does not erase them. The short backup codes are unchanged.
+
 ## What changed in 2.1
 
 - **The whole dictionary.** All of JMdict: 219,368 words instead of 33,501, each with every sense (1.x kept

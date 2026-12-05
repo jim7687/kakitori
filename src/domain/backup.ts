@@ -3,16 +3,27 @@
 // Formats, all still readable:
 //   file v1   {app:'kakitori', v:1, sets, stats}
 //   file v2   {app:'kakitori', v:2, t, sets, stats, srs, seen, cfg, streak, last, jdone, kdone}
+//             shist (finished sentence tests) is optional and only present when there are any
 //   code      KK<format><compressed>.<base64url>   format 2 = a file object, 3 = the packed form below;
 //             compressed 1 = raw DEFLATE of the UTF-8 JSON, 0 = plain
 //   packed    {v:3, s, r, g, l, e, j, d, c, t}; the "lite" variant for QR codes leaves out e, c and t
 //
 // Everything read from a backup is untrusted: it is checked and rebuilt field by field before use.
 import { dict, TOLERANCES } from '../core/store';
-import type { AppState, Config, ItemStat, SetStats, SrsEntry, StoredSet, Streak } from '../core/types';
+import type {
+  AppState,
+  Config,
+  ItemStat,
+  SentenceTestRecord,
+  SetStats,
+  SrsEntry,
+  StoredSet,
+  Streak,
+} from '../core/types';
 import { JLPT_SETS } from '../data/jlpt';
 import { KANA, KANA_SETS } from '../data/kana';
 import { isKanji } from '../data/kanji';
+import { HISTORY_LIMIT, normalizeHistory } from './sentence';
 
 /** Longest code that still makes a QR code a phone camera reads easily. */
 export const QR_MAX = 900;
@@ -27,6 +38,8 @@ export interface Backup {
   cfg: Partial<Config> | null;
   streak: Streak | null;
   last: string | null;
+  /** Finished sentence tests, when the backup has any. Absent in every backup made before they existed. */
+  shist?: SentenceTestRecord[];
 }
 
 export class BackupError extends Error {
@@ -78,6 +91,7 @@ export function snapshot(S: AppState, now: number = Date.now()) {
     last: S.last,
     jdone: S.jdone,
     kdone: S.kdone,
+    ...(S.shist?.length ? { shist: S.shist } : {}),
   };
 }
 
@@ -321,7 +335,7 @@ export function cleanBackup(raw: unknown): Backup {
     (raw.streak.n as number) > 0
       ? { d: raw.streak.d, n: raw.streak.n as number }
       : null;
-  return {
+  const backup: Backup = {
     sets: raw.sets.map(cleanSet).filter((s): s is StoredSet => s !== undefined),
     stats: dict(raw.stats, cleanStats),
     srs: dict(raw.srs, cleanSrs),
@@ -338,6 +352,9 @@ export function cleanBackup(raw: unknown): Backup {
     streak,
     last: typeof raw.last === 'string' ? raw.last : null,
   };
+  const shist = normalizeHistory(raw.shist);
+  if (shist.length) backup.shist = shist;
+  return backup;
 }
 
 /** Reads a backup file's text. */
@@ -416,5 +433,14 @@ export function applyBackup(S: AppState, b: Backup, setExists: (id: string) => b
   if (b.cfg) Object.assign(S.cfg, b.cfg);
   if (b.streak && (!S.streak || b.streak.d >= String(S.streak.d))) S.streak = b.streak;
   if (b.last && setExists(b.last)) S.last = b.last;
+  if (b.shist?.length) {
+    const byId = new Map<string, SentenceTestRecord>();
+    for (const record of [...b.shist, ...(S.shist ?? [])]) {
+      const prev = byId.get(record.id);
+      if (!prev || record.t >= prev.t) byId.set(record.id, record);
+    }
+    const merged = [...byId.values()].sort((a, c) => c.t - a.t);
+    S.shist = merged.slice(0, HISTORY_LIMIT);
+  }
   return n;
 }

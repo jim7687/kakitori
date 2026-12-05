@@ -7,7 +7,7 @@ import { type Child, dotted, fill, h, ja, plural } from '../core/dom';
 import { icon } from '../core/icons';
 import { S, save } from '../core/store';
 import { formatDuration } from '../core/time';
-import type { SetStats, StudySet } from '../core/types';
+import type { Level, SetStats, StudySet } from '../core/types';
 import { kanji, kunSummary, onReadings, readingLine } from '../data/kanji';
 import {
   addKanjiTo,
@@ -38,8 +38,9 @@ import {
   tabs,
   tile,
 } from '../ui/kit';
+import { sentencePanel } from './sentences/setup';
 
-export type SetTab = 'learn' | 'write' | 'quiz';
+export type SetTab = 'learn' | 'write' | 'quiz' | 'sentences';
 
 /** The four numbers and the "most missed" line under a set. */
 export function statsBlock(title: string, stats: SetStats | undefined): HTMLElement | null {
@@ -261,7 +262,9 @@ export function setScreen(ctx: ScreenContext): ScreenResult {
     save();
   }
   const asked = ctx.params[1];
-  let tab: SetTab = asked === 'learn' || asked === 'quiz' ? asked : 'write';
+  let tab: SetTab = asked === 'learn' || asked === 'quiz' || asked === 'sentences' ? asked : 'write';
+  let sentenceLevel: Level = set.jlpt ?? 'N5';
+  let sentenceCount = 5;
   const panel = h('div', { id: 'set-panel', role: 'tabpanel', class: 'stackv' });
   const paint = (): void => {
     const current = findSet(id) ?? set;
@@ -271,7 +274,13 @@ export function setScreen(ctx: ScreenContext): ScreenResult {
         ? learnPanel(current)
         : tab === 'quiz'
           ? quizPanel(current, paint)
-          : writePanel(current, paint, () => select('learn')),
+          : tab === 'sentences'
+            ? sentencePanel(current, sentenceLevel, sentenceCount, (level, count) => {
+                sentenceLevel = level;
+                sentenceCount = count;
+                paint();
+              })
+            : writePanel(current, paint, () => select('learn')),
     );
   };
   const select = (next: SetTab): void => {
@@ -286,6 +295,7 @@ export function setScreen(ctx: ScreenContext): ScreenResult {
       ['learn', 'Learn'],
       ['write', 'Write'],
       ['quiz', 'Quiz'],
+      ['sentences', 'Sentences'],
     ],
     tab,
     select,
