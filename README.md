@@ -7,10 +7,6 @@ connection at all; your progress stays on your device.
 
 **Open it:** https://jim7687.github.io/kakitori/
 
-For the people working on it: TypeScript modules, unit tests pinned to what 1.8.3 returned for the same
-input, end-to-end tests on Android, iPhone and desktop profiles (strokes drawn with real pointer input, offline
-starts, the move from 1.x, accessibility), and a workflow that tests and publishes every push to `main`.
-
 ## Working on it
 
 Node 22 or later (developed on 26; the checks and the build also pass on 22).
