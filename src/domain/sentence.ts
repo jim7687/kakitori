@@ -20,6 +20,7 @@ import type {
   SentenceWordState,
 } from '../core/types';
 import { isLevel, LEVEL_OF } from '../data/jlpt';
+import { kanji } from '../data/kanji';
 import { SENTENCES, type SentenceExercise, type SentencePart, type SentenceToken } from '../data/sentences';
 
 export type { SentenceExercise, SentencePart, SentenceToken };
@@ -112,7 +113,141 @@ export function matchingSentences(
 }
 
 export function countMatching(kanji: readonly string[], level: Level, exercises?: readonly SentenceExercise[]): number {
-  return matchingSentences(kanji, level, exercises).length;
+  return (exercises ? matchingSentences(kanji, level, exercises) : practicePool(kanji, level)).length;
+}
+
+const HIRAGANA_CHAR = /[\u3040-\u309f]/;
+const SOKUON_NEXT = new Set('かきくけこさしすせそたちつてとはひふへほぱぴぷぺぽ');
+
+/** Readings a kanji may take inside a word: on’yomi, and kun’yomi that are not suffix-only. */
+function readingsOf(c: string): string[] {
+  const info = kanji(c);
+  if (!info) return [];
+  const out: string[] = [];
+  const add = (r: string): void => {
+    if (r && HIRAGANA_CHAR.test(r) && [...r].every((ch) => HIRAGANA_CHAR.test(ch)) && !out.includes(r)) out.push(r);
+  };
+  for (const on of info.on) add(on);
+  for (const kun of info.kun) {
+    if (kun.startsWith('-')) continue;
+    const [stem = '', okuri = ''] = kun.split('.');
+    const base = stem.replace(/-$/g, '');
+    add(base);
+    if (okuri) add(base + okuri);
+  }
+  return out;
+}
+
+function readingForms(reading: string): string[] {
+  const forms = [reading];
+  const last = reading.at(-1);
+  if ((last === 'く' || last === 'つ') && reading.length > 1) forms.push(`${reading.slice(0, -1)}っ`);
+  return forms;
+}
+
+/**
+ * Splits a dictionary word into kanji and kana using that kanji's own readings.
+ * A word that does not fit (今日 is きょう, not こん+にち) is refused rather than guessed.
+ */
+export function segmentWord(surface: string, reading: string): SentencePart[] | null {
+  const chars = [...surface];
+  type Best = { parts: SentencePart[]; score: number } | null;
+  const memo = new Map<string, Best>();
+  const go = (i: number, j: number): Best => {
+    const key = `${i}:${j}`;
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+    let best: Best = null;
+    const consider = (next: Best, part: SentencePart, gain: number): void => {
+      if (!next) return;
+      const score = gain + next.score;
+      if (!best || score > best.score) best = { score, parts: [part, ...next.parts] };
+    };
+    if (i === chars.length) {
+      const done = j === reading.length ? { parts: [] as SentencePart[], score: 0 } : null;
+      memo.set(key, done);
+      return done;
+    }
+    const c = chars[i]!;
+    if (HIRAGANA_CHAR.test(c)) {
+      if (reading[j] === c) consider(go(i + 1, j + 1), { h: c }, 0);
+    } else {
+      for (const r of readingsOf(c)) {
+        for (const opt of readingForms(r)) {
+          if (!reading.startsWith(opt, j)) continue;
+          if (opt.endsWith('っ') && !SOKUON_NEXT.has(reading[j + opt.length] ?? '')) continue;
+          consider(go(i + 1, j + opt.length), { k: c, h: opt }, opt.length);
+        }
+      }
+    }
+    memo.set(key, best);
+    return best;
+  };
+  const found = go(0, 0);
+  if (!found?.parts.length) return null;
+  const merged: SentencePart[] = [];
+  for (const part of found.parts) {
+    const prev = merged.at(-1);
+    if (prev && !prev.k && !part.k) prev.h += part.h;
+    else merged.push({ ...part });
+  }
+  return merged;
+}
+
+const EXAMPLE_LIMIT = 36;
+
+/** Dictionary words for kanji that have no prepared sentence. The written form is the dictionary's, not a guess. */
+export function exampleExercises(kanjiList: readonly string[], level: Level): SentenceExercise[] {
+  const setKanji = new Set(kanjiList);
+  const used = new Set<string>();
+  const out: SentenceExercise[] = [];
+  const per = new Map<string, number>();
+  for (const c of kanjiList) {
+    const info = kanji(c);
+    if (!info) continue;
+    for (const [surface, reading, gloss] of info.words) {
+      if (used.has(surface) || (per.get(c) ?? 0) >= 2 || out.length >= EXAMPLE_LIMIT) continue;
+      if (![...surface].includes(c)) continue;
+      if (![...reading].every((ch) => HIRAGANA_CHAR.test(ch))) continue;
+      const parts = segmentWord(surface, reading);
+      if (!parts?.some((p) => p.k)) continue;
+      const meaning = gloss.split(';')[0]?.trim() ?? '';
+      if (!meaning) continue;
+      const token: SentenceToken = {
+        kind: 'word',
+        h: parts.map((p) => p.h).join(''),
+        w: parts.map((p) => p.k ?? p.h).join(''),
+        parts,
+        m: meaning,
+      };
+      if (token.h !== reading || token.w !== surface) continue;
+      if (!isWord(token) || !wordEligible(token, setKanji, level)) continue;
+      if (!token.parts.some((p) => p.k && setKanji.has(p.k))) continue;
+      used.add(surface);
+      per.set(c, (per.get(c) ?? 0) + 1);
+      out.push({
+        id: `xw-${[...surface].map((ch) => ch.codePointAt(0)!.toString(16)).join('')}`,
+        tokens: [token, { kind: 'text', h: '。' }],
+      });
+    }
+  }
+  return out;
+}
+
+/** Prepared sentences that use the set, then dictionary words for kanji those sentences do not cover. */
+export function practicePool(kanjiList: readonly string[], level: Level): SentenceExercise[] {
+  const authored = matchingSentences(kanjiList, level);
+  const covered = new Set<string>();
+  for (const exercise of authored) {
+    for (const token of exercise.tokens) {
+      if (token.kind === 'word') for (const part of token.parts) if (part.k) covered.add(part.k);
+    }
+  }
+  const extra = exampleExercises(
+    kanjiList.filter((c) => !covered.has(c)),
+    level,
+  );
+  return [...authored, ...extra];
 }
 
 /** Choices for "how many sentences", ending with however many exist. */
@@ -263,9 +398,10 @@ export function beginRun(args: {
   rng?: Rng;
   exercises?: readonly SentenceExercise[];
 }): SentenceTestRun | null {
-  const exercises = args.exercises ?? SENTENCES;
   const setKanji = new Set(args.kanji);
-  const pool = matchingSentences(args.kanji, args.level, exercises);
+  const pool = args.exercises
+    ? matchingSentences(args.kanji, args.level, args.exercises)
+    : practicePool(args.kanji, args.level);
   if (!pool.length || args.count < 1) return null;
   const rng = args.rng ?? Math.random;
   const ordered = shuffle(pool, rng);

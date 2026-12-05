@@ -9,7 +9,7 @@ import { type Child, fill, h, ja, on } from '../../core/dom';
 import { type IconName, icon } from '../../core/icons';
 import { S, save } from '../../core/store';
 import type { SentenceStroke, SentenceTestRun, SentenceWordGrade } from '../../core/types';
-import { SENTENCES, type SentenceExercise } from '../../data/sentences';
+import type { SentenceExercise } from '../../data/sentences';
 import { loadStrokes, refStrokes, strokesReady } from '../../data/strokes';
 import { Attempt, attemptText } from '../../domain/attempt';
 import type { Point } from '../../domain/matcher';
@@ -21,6 +21,7 @@ import {
   gradeWord,
   HISTORY_LIMIT,
   isWord,
+  practicePool,
   practiceText,
   sentenceTolerance,
   wordKey,
@@ -53,7 +54,9 @@ function remember(points: Point[], ok: boolean): SentenceStroke {
 }
 
 function exerciseAt(run: SentenceTestRun): SentenceExercise | undefined {
-  return SENTENCES.find((exercise) => exercise.id === run.q[run.i]?.id);
+  const id = run.q[run.i]?.id;
+  if (!id) return undefined;
+  return practicePool(run.kanji, run.level).find((exercise) => exercise.id === id);
 }
 
 function visual(run: SentenceTestRun, exerciseId: string, index: number, current: number | null): WordVisual {
@@ -247,7 +250,7 @@ export function sentencePlayScreen(): ScreenResult {
   }
 
   function finish(): void {
-    const record = finishRun(run, SENTENCES, Date.now());
+    const record = finishRun(run, practicePool(run.kanji, run.level), Date.now());
     const rest = (S.shist ?? []).filter((item) => item.id !== record.id);
     S.shist = [record, ...rest].slice(0, HISTORY_LIMIT);
     delete S.stest;
@@ -541,7 +544,7 @@ export function sentencePlayScreen(): ScreenResult {
 
   function start(): void {
     paintBar();
-    const text = practiceText(run);
+    const text = practiceText(run, practicePool(run.kanji, run.level));
     if (!text || strokesReady([text])) {
       showOverview();
       return;
