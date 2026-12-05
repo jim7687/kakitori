@@ -7,6 +7,8 @@ connection at all; your progress stays on your device.
 
 **Open it:** https://jim7687.github.io/kakitori/
 
+What changed in each release is in `CHANGELOG.md`.
+
 ## Working on it
 
 Node 22 or later (developed on 26; the checks and the build also pass on 22).
