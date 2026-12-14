@@ -99,7 +99,7 @@ test('mistakes: the message, undo, the hint after three misses, mark correct, an
   await expect(page.locator('.board .b-anim path')).toHaveCount(1);
 
   // "Mark correct" accepts the stroke as written and forgives the misses on it.
-  await page.getByRole('button', { name: 'Mark correct' }).click();
+  await page.getByRole('button', { name: 'Accept my stroke' }).click();
   await expect(inked(page)).toHaveCount(1);
   await expect(message(page)).toHaveText('Stroke 2 of 2');
   // A miss on the last stroke stays: the character is finished with a mistake.
