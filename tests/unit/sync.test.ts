@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { repairState } from '../../src/core/store';
 import type { AppState } from '../../src/core/types';
-import { applySyncData, mergeSync, readSyncFile, type SyncData, syncData, syncFile } from '../../src/domain/sync';
+import {
+  applySyncData,
+  canonical,
+  mergeSync,
+  readSyncFile,
+  type SyncData,
+  syncData,
+  syncFile,
+} from '../../src/domain/sync';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -81,11 +89,13 @@ describe('merging with a base', () => {
     expect(mergeSync(base, local, remote).sets!.map((s) => s.id)).toEqual(['a', 'l', 'r']);
   });
 
-  test('both reviewed a kanji: the later schedule wins', () => {
+  test('both reviewed a kanji: a lapse wins, otherwise the later schedule', () => {
     const b = { ...clone(base), srs: { 日: [1, 10, 0] } } as SyncData;
     const local = { ...clone(b), srs: { 日: [2, 14, 0] } } as SyncData;
     const remote = { ...clone(b), srs: { 日: [0, 12, 1] } } as SyncData;
-    expect(mergeSync(b, local, remote).srs).toEqual({ 日: [2, 14, 0] });
+    expect(mergeSync(b, local, remote).srs).toEqual({ 日: [0, 12, 1] });
+    const passed = { ...clone(b), srs: { 日: [2, 12, 0] } } as SyncData;
+    expect(mergeSync(b, local, passed).srs).toEqual({ 日: [2, 14, 0] });
   });
 
   test('settings: each side’s change is kept; a clash goes to this device', () => {
@@ -106,10 +116,41 @@ describe('merging with a base', () => {
     expect(mergeSync(b, local, tomorrow).daily!.d).toBe('Tue Dec 15 2026');
   });
 
-  test('the streak with the later day wins', () => {
+  test('streaks that overlap or touch join up; one that ended earlier gives way', () => {
     const local = { ...clone(base), streak: { d: '2026-12-14', n: 3 } };
     const remote = { ...clone(base), streak: { d: '2026-12-13', n: 9 } };
-    expect(mergeSync(base, local, remote).streak).toEqual({ d: '2026-12-14', n: 3 });
+    expect(mergeSync(base, local, remote).streak).toEqual({ d: '2026-12-14', n: 10 });
+    const old = { ...clone(base), streak: { d: '2026-12-01', n: 9 } };
+    expect(mergeSync(base, local, old).streak).toEqual({ d: '2026-12-14', n: 3 });
+  });
+
+  test('every sync compares equal when nothing changed, whatever the key order', () => {
+    const a = {
+      ...clone(base),
+      daily: { d: '2026-12-14', trace: 1, recall: 0, quiz: 0 },
+      streak: { d: '2026-12-14', n: 1 },
+    };
+    expect(canonical(mergeSync(a, a, clone(a)))).toBe(canonical(a));
+  });
+
+  test('a device signing in for the first time takes the settings in Drive', () => {
+    const local = { ...clone(base), cfg: { tol: 50 } };
+    const remote = { ...clone(base), cfg: { tol: 99 } };
+    expect(mergeSync(null, local, remote).cfg).toEqual({ tol: 99 });
+  });
+
+  test('kanji added to the same set on both devices are all kept', () => {
+    const b = { ...clone(base), sets: [{ id: 's', name: 'S', kanji: ['日'] }] };
+    const local = { ...clone(b), sets: [{ id: 's', name: 'S', kanji: ['日', '火'] }] };
+    const remote = { ...clone(b), sets: [{ id: 's', name: 'S', kanji: ['日', '水'] }] };
+    expect(mergeSync(b as never, local as never, remote as never).sets![0]!.kanji).toEqual(['日', '火', '水']);
+  });
+
+  test('a lapse on either device wins over a pass', () => {
+    const b = { ...clone(base), srs: { 日: [3, 10, 1] } };
+    const local = { ...clone(b), srs: { 日: [1, 11, 2] } };
+    const remote = { ...clone(b), srs: { 日: [4, 30, 1] } };
+    expect(mergeSync(b as never, local as never, remote as never).srs!['日']).toEqual([1, 11, 2]);
   });
 
   test('fields this version does not know are carried along', () => {

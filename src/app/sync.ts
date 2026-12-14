@@ -103,8 +103,13 @@ async function run(): Promise<void> {
   try {
     let fileId = meta.fileId ?? (await findFile());
     let remote = null;
+    let raw = fileId ? await readFile(fileId) : undefined;
+    // The file was deleted: another device may already have made a new one, so look before making one.
+    if (fileId && raw === undefined) {
+      fileId = await findFile();
+      raw = fileId ? await readFile(fileId) : undefined;
+    }
     if (fileId) {
-      const raw = await readFile(fileId);
       if (raw === undefined) fileId = null;
       else {
         remote = readSyncFile(raw);
@@ -117,6 +122,9 @@ async function run(): Promise<void> {
       setStatus('synced');
       return schedule(10_000);
     }
+    // Signed out, or progress reset (perhaps in another tab), while Drive was being read: stop before anything
+    // is applied or written, so a reset can never empty the copy in Drive.
+    if (!readMeta()) return setStatus('off');
     const local = syncData(S);
     const merged = remote ? mergeSync(meta.base ?? null, local, remote.data) : local;
     if (!sameData(merged, local)) {
@@ -132,6 +140,9 @@ async function run(): Promise<void> {
       refresh();
     }
     const data = syncData(S);
+    // This device now holds everything in the Drive copy, so that copy is a safe base even if the write below
+    // fails or the page is closed: the next run cannot count the other device's practice twice.
+    if (remote) writeMeta({ ...meta, fileId, base: remote.data });
     if (!remote || !sameData(remote.data, data)) fileId = await writeFile(fileId, syncFile(data));
     // The user may have signed out while this ran.
     if (!readMeta()) return setStatus('off');
@@ -150,6 +161,7 @@ async function run(): Promise<void> {
 /** Syncs now. Calls made during a run are folded into one more run after it. */
 export function syncNow(): Promise<void> {
   window.clearTimeout(timer);
+  timer = 0;
   if (running) {
     again = true;
     return running;
