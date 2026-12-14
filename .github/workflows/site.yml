@@ -4,10 +4,6 @@
 # - A push to main is tested and, if everything passes, published.
 # - "Run workflow" publishes any commit, tag or branch by hand. That is also the way back: give it the
 #   commit of an older release. A 1.x release has nothing to build and is published as it is.
-#
-# The work is split so that it runs side by side: one job checks and builds once, then the end-to-end tests
-# run as three jobs (Android, iPhone, desktop) in Playwright's own image, which has the browsers already.
-# Nothing is published unless every one of them passed.
 name: Test and publish
 
 on:
@@ -30,13 +26,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  test:
     name: Test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      built: ${{ steps.app.outputs.built }}
-      playwright: ${{ steps.playwright.outputs.version }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,26 +38,6 @@ jobs:
       - name: Is there something to build?
         id: app
         run: echo "built=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
-      - name: Which Playwright the end-to-end tests need (its image must exist)
-        id: playwright
-        if: steps.app.outputs.built == 'true'
-        run: |
-          version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
-          core=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
-          if [ "$version" != "$core" ]; then
-            echo "::error::package-lock.json has @playwright/test $version but playwright $core. Run npm install so they match."
-            exit 1
-          fi
-          image="mcr.microsoft.com/playwright:v$version-noble"
-          status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: application/vnd.oci.image.index.v1+json' \
-            "https://mcr.microsoft.com/v2/playwright/manifests/v$version-noble")
-          if [ "$status" != 200 ]; then
-            echo "::error::There is no image $image for the locked Playwright $version (registry answered $status)."
-            exit 1
-          fi
-          echo "End-to-end tests will run in $image"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         if: steps.app.outputs.built == 'true'
@@ -84,23 +57,23 @@ jobs:
         if: steps.app.outputs.built == 'true'
         run: npm run build
 
-      # The same two releases the end-to-end tests' global setup (tests/e2e/support/build.ts) would make, made
-      # once here by that same code; the test jobs reuse them with KK_E2E_NO_BUILD.
-      - name: Two releases for the end-to-end tests
+      - name: Browsers for the end-to-end tests
         if: steps.app.outputs.built == 'true'
-        run: >-
-          node --input-type=module -e "const { runnerImport } = await import('vite');
-          const { module } = await runnerImport('./tests/e2e/support/build.ts'); module.default();"
+        run: npx playwright install --with-deps chromium webkit
 
-      - name: Hand the two releases to the end-to-end tests
+      - name: End-to-end tests (Android, iPhone and desktop profiles)
         if: steps.app.outputs.built == 'true'
+        run: npm run e2e
+
+      - name: Keep the test report when a test failed
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-builds
-          path: .cache/e2e
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
 
       - name: A release without a build is published as it is
         if: steps.app.outputs.built == 'false'
@@ -112,70 +85,10 @@ jobs:
         with:
           path: dist
 
-  e2e:
-    name: End-to-end tests (${{ matrix.project }})
-    needs: build
-    if: needs.build.outputs.built == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    container:
-      # The image matches the Playwright in package-lock.json exactly (checked in the build job).
-      image: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
-    strategy:
-      # Let every profile finish, so that each failure leaves its own report.
-      fail-fast: false
-      matrix:
-        project: [android, iphone, desktop]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
-      - name: The image and the installed Playwright are the same version
-        run: |
-          installed=$(npx playwright --version)
-          if [ "$installed" != "Version ${{ needs.build.outputs.playwright }}" ]; then
-            echo "::error::The image is for Playwright ${{ needs.build.outputs.playwright }} but npm installed '$installed'."
-            exit 1
-          fi
-
-      - name: The two releases made by the build job
-        uses: actions/download-artifact@v7
-        with:
-          name: e2e-builds
-          path: .cache/e2e
-
-      - name: End-to-end tests (${{ matrix.project }} profile)
-        env:
-          KK_E2E_NO_BUILD: "1"
-        run: npx playwright test --project=${{ matrix.project }}
-
-      - name: Keep the test report when a test failed
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report-${{ matrix.project }}
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-
   publish:
     name: Publish
-    needs: [build, e2e]
-    # Only after the build and every end-to-end job passed. The end-to-end jobs are skipped, and that is
-    # fine, only for a release without a build (1.x).
-    if: >-
-      github.event_name != 'pull_request' && !cancelled() && needs.build.result == 'success' &&
-      (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && needs.build.outputs.built == 'false'))
+    if: github.event_name != 'pull_request'
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
