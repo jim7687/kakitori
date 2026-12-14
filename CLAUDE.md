@@ -76,6 +76,10 @@ what iOS 26 needs to colour its bars), and say plainly in the report what only a
   at the 6,413 that have KanjiVG stroke data; the rest of KANJIDIC could not be practised.
 - Supporter status is the user's word: Ko-fi cannot tell a static site who donated. The link `#/thanks` is
   meant for the Ko-fi thank-you message.
-- Fonts are subset and shipped with the app; nothing is requested from a third party.
+- Fonts are subset and shipped with the app; nothing is requested from a third party. The one exception is
+  Google Drive sync, and only for a learner who signs in: Google's script is loaded when they press Sign in
+  (or at start-up once they are signed in), never before (`docs/google-drive-sync.md`).
+- Sync keeps its own state in `kk2.sync` and `kk2.gtoken`, outside the `kakitori` key; the stored schema is
+  unchanged. Merge rules live in `src/domain/sync.ts` with tests; change them there, never in the screens.
 - On iPhone, a new Home Screen icon needs the app removed and added again, which deletes its storage: export a
   backup first.

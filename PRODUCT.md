@@ -30,7 +30,8 @@ Success is a learner who keeps a small daily habit and can write what they studi
 ## Positioning
 
 Every stroke is checked as it is written, against real stroke-order data, in the browser. The app is free,
-has no ads and no account, keeps all progress on the device, and works with no connection at all.
+has no ads, needs no account, keeps all progress on the device, and works with no connection at all. Signing
+in with Google is optional and only keeps a copy in the learner's own Drive; Kakitori has no server.
 
 ## Operating Context
 
@@ -38,7 +39,9 @@ has no ads and no account, keeps all progress on the device, and works with no c
 - Study material: JLPT kanji in 151 groups (N5 to N1), hiragana and katakana groups with a few basic
   words, and sets the learner builds by pasting or picking kanji.
 - A dictionary of 33,501 words and 6,413 kanji is a second way in: look something up, then practise it.
-- Progress moves between devices by hand: a backup file, a text code, or a QR code.
+- Progress moves between devices by hand: a backup file, a text code, or a QR code. Or, for a learner who
+  chooses to sign in with Google, by itself through a hidden file in their own Google Drive
+  (`docs/google-drive-sync.md`).
 
 ## Capabilities and Constraints
 

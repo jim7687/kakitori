@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.2.0',
+    items: [
+      'Sync across devices, if you want it. In Settings, sign in with Google and your sets and progress stay the same on your phone, tablet and computer.',
+      'Your data goes to a hidden folder in your own Google Drive that only Kakitori can open. Kakitori has no server and never sees it.',
+      'Without signing in, nothing changes: everything stays on this device and works offline, as before.',
+    ],
+  },
+  {
     version: '2.1.2',
     items: [
       'Sentence tests use real sentences, including for kanji above N5. A word is no longer shown on its own.',
