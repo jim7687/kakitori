@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.2.1',
+    items: [
+      'Sync is steadier: it no longer reloads the screen while you are typing, and a new device keeps the settings you already have.',
+      'Practice done on two devices now adds up correctly, including your streak and the kanji added to a set.',
+      'The note about syncing on Home only appears when this device has not synced for a while.',
+    ],
+  },
+  {
     version: '2.2.0',
     items: [
       'Sync across devices, if you want it. In Settings, sign in with Google and your sets and progress stay the same on your phone, tablet and computer.',

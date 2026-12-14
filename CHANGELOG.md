@@ -4,6 +4,22 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.2.1
+
+Google Drive sync fixes:
+
+- Compare synced data with sorted keys. Before, every sync looked like a change, so it saved, rebuilt the screen
+  (closing sheets, losing typed text) and fired a storage event to other tabs.
+- A device signing in (no base) takes the settings already in Drive; before, its defaults spread to every device.
+- A Drive file this version cannot read (newer format or damaged) is never overwritten.
+- The Drive copy becomes the base as soon as it is applied, so a failed write cannot count practice twice.
+- A run stops if sync was switched off or progress reset while it waited, so a reset cannot empty Drive.
+- Requests time out after 20 s (shown as offline); an app switch syncs only when a sync is waiting.
+- After the file was deleted, look for one another device made before creating one; pick the oldest file.
+- Merges: overlapping streaks join, today's counts add up when the base is from an earlier day, kanji added to
+  one set on two devices are all kept, and a lapse beats a pass.
+- Home shows the reconnect note only after 12 hours without a sync, worded calmly and not as a live region.
+
 ## 2.2.0
 
 - **Google Drive sync, optional.** Settings → Sync across devices → Sign in with Google. One file,
