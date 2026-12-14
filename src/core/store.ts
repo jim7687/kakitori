@@ -12,6 +12,8 @@ const CORRUPT_PREFIX = 'kakitori.corrupt.';
 const UI_KEY = 'kk2.ui';
 /** The back stack kept for one tab (src/app/router.ts). */
 const NAV_KEY = 'kk2.nav';
+/** Google Drive sync: its state on this device (src/app/sync.ts) and the access token (src/core/gdrive.ts). */
+export const SYNC_KEYS = ['kk2.sync', 'kk2.gtoken'] as const;
 
 export const DEFAULT_CONFIG: Readonly<Config> = {
   theme: 'auto',
@@ -248,6 +250,14 @@ export function initStore(storage: StorageLike | null = browserStorage()): AppSt
   return S;
 }
 
+const saveListeners = new Set<() => void>();
+
+/** Calls `listener` after every save (sync uses it). Returns a function that stops it. */
+export function onSave(listener: () => void): () => void {
+  saveListeners.add(listener);
+  return () => saveListeners.delete(listener);
+}
+
 export function save(): void {
   if (!backing) {
     blocked = true;
@@ -258,6 +268,14 @@ export function save(): void {
   } catch {
     blocked = true;
   }
+  for (const listener of saveListeners) listener();
+}
+
+/** Repairs the live state in place after it was replaced wholesale (by a sync), and saves it. */
+export function repairAndSave(): void {
+  const repaired = repairState(S);
+  if (repaired !== S) Object.assign(S, repaired);
+  save();
 }
 
 /** Reads the stored state again, after another tab changed it. */
@@ -286,6 +304,8 @@ export function clearStoredData(local: StorageLike | null, session: StorageLike 
     }
     local.removeItem(STORAGE_KEY);
     local.removeItem(UI_KEY);
+    // Sync is switched off too, so that a reset on one device does not delete the copy in Google Drive.
+    for (const key of SYNC_KEYS) local.removeItem(key);
   }
   try {
     session?.removeItem(NAV_KEY);

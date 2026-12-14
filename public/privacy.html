@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Privacy · Kakitori</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --bg: #f4eee1;
+        --sf: #fbf8f0;
+        --ink: #1d1a16;
+        --ac: #b8392b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #181512;
+          --sf: #211d19;
+          --ink: #efe7d8;
+          --ac: #e2634f;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 2rem 0 0.5rem;
+      }
+      a {
+        color: var(--ac);
+      }
+      .muted {
+        opacity: 0.7;
+      }
+      .box {
+        background: var(--sf);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p class="muted">Kakitori · last changed 14 December 2026</p>
+
+      <p class="box">
+        Kakitori has no server and no accounts of its own. It does not collect, see, sell or share your data. There
+        are no ads, no analytics and no tracking.
+      </p>
+
+      <h2>Without signing in</h2>
+      <p>
+        Your sets, progress and settings are stored only in your browser on your device. They never leave it unless
+        you export a backup yourself.
+      </p>
+
+      <h2>If you sign in with Google</h2>
+      <p>
+        Signing in is optional. It is used only to keep your sets, progress and settings the same on all your
+        devices.
+      </p>
+      <ul>
+        <li>
+          Kakitori asks Google for one permission: to use a hidden app folder in your own Google Drive
+          (<code>drive.appdata</code>). It cannot see, open or change any of your other files.
+        </li>
+        <li>
+          In that folder it keeps one file with your sets, practice results and settings. Your device talks to
+          Google directly; the file is never sent to Kakitori or to anyone else.
+        </li>
+        <li>
+          To show which account is signed in, your device reads your Google email address and keeps it on the
+          device. It is not sent anywhere.
+        </li>
+        <li>
+          Google's own <a href="https://policies.google.com/privacy">privacy policy</a> applies to your Google
+          account and Drive.
+        </li>
+      </ul>
+      <p>
+        Kakitori's use of information received from Google APIs adheres to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data
+        Policy</a>, including the Limited Use requirements.
+      </p>
+
+      <h2>Stopping and deleting</h2>
+      <ul>
+        <li>
+          <b>Sign out</b> in Kakitori's Settings stops syncing on that device.
+        </li>
+        <li>
+          To delete the copy in Google Drive: open Google Drive, then Settings → Manage apps → Kakitori → Options →
+          Delete hidden app data.
+        </li>
+        <li>
+          To remove Kakitori's access to your account entirely:
+          <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.
+        </li>
+        <li>To delete what is on a device: Settings → Reset progress in Kakitori.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>
+        Questions: open an issue at
+        <a href="https://github.com/jim7687/kakitori/issues">github.com/jim7687/kakitori</a>.
+      </p>
+
+      <p><a href="./">← Back to Kakitori</a></p>
+    </main>
+  </body>
+</html>

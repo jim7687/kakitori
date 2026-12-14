@@ -2,8 +2,9 @@
 
 A trainer for writing kana and kanji by hand. Every stroke is checked as you write it: shape, order and
 direction. Trace over a template, write from memory, take a quiz; what you miss comes back at the end of the
-session and again on later days. Free, no ads, no account. It installs to the home screen and works with no
-connection at all; your progress stays on your device.
+session and again on later days. Free, no ads, no account needed. It installs to the home screen and works with
+no connection at all; your progress stays on your device, or, if you sign in with Google, also in your own
+Google Drive so that it is the same on all your devices (`docs/google-drive-sync.md`).
 
 **Open it:** https://jim7687.github.io/kakitori/
 
