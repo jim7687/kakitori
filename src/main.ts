@@ -6,6 +6,7 @@ import { startPwa } from './app/pwa';
 import { refresh, startRouter } from './app/router';
 import { ROUTES } from './app/routes';
 import { mountShell } from './app/shell';
+import { startSync } from './app/sync';
 import { applyTheme } from './app/theme';
 import { announceRelease } from './app/whats-new';
 import { initStore, reloadState, STORAGE_KEY } from './core/store';
@@ -45,6 +46,7 @@ async function boot(): Promise<void> {
   document.getElementById('failsafe')?.setAttribute('hidden', '');
   root.hidden = false;
   announceRelease(returning);
+  startSync();
 
   // Another tab (or an installed copy of 1.x) saved: show what is stored now.
   addEventListener('storage', (event) => {

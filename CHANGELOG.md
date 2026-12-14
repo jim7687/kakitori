@@ -4,8 +4,20 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
-## Unreleased
+## 2.2.0
 
+- **Google Drive sync, optional.** Settings → Sync across devices → Sign in with Google. One file,
+  `kakitori-sync.json`, in the app data folder of the learner's own Drive (`drive.appdata` only). No server.
+  Google's script loads only when someone presses Sign in, or at start-up on a device that is signed in.
+  Syncs at start-up, 15 s after a save, on reconnecting, and on going to the background; waits during a
+  session. Three-way merge with a base kept per device (`src/domain/sync.ts`, `tests/unit/sync.test.ts`):
+  counters add up, a later review schedule wins, deletions hold unless the other side edited the thing, a
+  setting both changed keeps this device's. Sessions in progress and device settings (text size, vibration,
+  last tabs) are not synced. Its state is in `kk2.sync` and `kk2.gtoken`; the `kakitori` schema is unchanged.
+  Reset progress also switches sync off on that device, so it cannot wipe the copy in Drive.
+- The access token lasts an hour and cannot be renewed without a server; after that, Home and Settings
+  offer Reconnect. Setup and details: `docs/google-drive-sync.md`.
+- `privacy.html`: the privacy policy Google asks for.
 - Sentence tests warn that they are in beta before they start. Sentences or readings may be wrong.
 - Resetting progress waits three seconds before Proceed can be pressed.
 
