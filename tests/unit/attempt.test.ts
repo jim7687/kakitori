@@ -52,6 +52,7 @@ describe('writing one character', () => {
 
   test('"mark correct" clears the mistake on the stroke and accepts it', () => {
     const a = new Attempt(2);
+    expect(a.markCorrect()).toBe(false);
     a.reject(on);
     expect(a.markCorrect()).toBe(true);
     expect(a.idx).toBe(1);
