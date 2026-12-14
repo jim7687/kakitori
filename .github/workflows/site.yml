@@ -121,6 +121,9 @@ jobs:
     container:
       # The image matches the Playwright in package-lock.json exactly (checked in the build job).
       image: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
+      # Playwright's advice for Chrome in Docker: the default 64 MB of shared memory is not enough, and the service
+      # worker's precache of the whole app is where that shows.
+      options: --ipc=host --init
     strategy:
       # Let every profile finish, so that each failure leaves its own report.
       fail-fast: false
