@@ -50,7 +50,18 @@ export interface SyncFile {
 }
 
 const isObj = (x: unknown): x is Dict<unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+/** JSON with object keys sorted: the same data compares equal whatever order its keys were added in. */
+export const canonical = (x: unknown): string =>
+  JSON.stringify(x, (_key, v: unknown) =>
+    isObj(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, v[k]]),
+        )
+      : v,
+  );
+const same = (a: unknown, b: unknown): boolean => a === b || canonical(a) === canonical(b);
 const clone = <T>(x: T): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x)) as T));
 const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
 
@@ -211,7 +222,14 @@ export function mergeSync(base: SyncData | null, local: SyncData, remote: SyncDa
   out.seen = threeWay(b?.seen, local.seen, remote.seen, mergeSeen);
   out.jdone = threeWay(b?.jdone, local.jdone, remote.jdone, keepLocal);
   out.kdone = threeWay(b?.kdone, local.kdone, remote.kdone, mergeKdone);
-  out.cfg = threeWay(b?.cfg as Dict<unknown>, local.cfg as Dict<unknown>, remote.cfg as Dict<unknown>, keepLocal);
+  // Without a base (a device that has just signed in) the settings already in Drive win: otherwise a new
+  // device's defaults would replace the learner's settings on every device.
+  out.cfg = threeWay(
+    b?.cfg as Dict<unknown>,
+    local.cfg as Dict<unknown>,
+    remote.cfg as Dict<unknown>,
+    b ? keepLocal : (_b, _l, r) => r,
+  );
   const history = mergeHistory(local.shist, remote.shist);
   if (history) out.shist = history;
   const streak = mergeStreak(local.streak, remote.streak);

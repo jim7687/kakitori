@@ -20,7 +20,7 @@ import {
 } from '../core/gdrive';
 import { onSave, repairAndSave, S } from '../core/store';
 import { restoreGeneratedSets } from '../data/sets';
-import { applySyncData, mergeSync, readSyncFile, type SyncData, syncData, syncFile } from '../domain/sync';
+import { applySyncData, canonical, mergeSync, readSyncFile, type SyncData, syncData, syncFile } from '../domain/sync';
 import { refresh } from './router';
 import { applyTheme } from './theme';
 
@@ -84,7 +84,7 @@ function setStatus(next: SyncStatus): void {
   for (const listener of listeners) listener();
 }
 
-const sameData = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+const sameData = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
 const sessionOnScreen = (): boolean => document.documentElement.dataset.mode === 'focus';
 
 function schedule(delay: number): void {
@@ -106,7 +106,11 @@ async function run(): Promise<void> {
     if (fileId) {
       const raw = await readFile(fileId);
       if (raw === undefined) fileId = null;
-      else remote = readSyncFile(raw);
+      else {
+        remote = readSyncFile(raw);
+        // A file this version cannot read (a newer format, or damaged) is never overwritten.
+        if (!remote) return setStatus('error');
+      }
     }
     // From here to the write of the state nothing waits, so no save can slip in between.
     if (sessionOnScreen()) {
