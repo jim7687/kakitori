@@ -140,8 +140,9 @@ function mergeStats(b: SetStats | undefined, l: SetStats, r: SetStats): SetStats
 }
 
 /** Both devices reviewed the kanji: the later schedule is the more recent review. */
+// A kanji forgotten on one device stays forgotten: the side with more lapses wins, then the later schedule.
 const mergeSrs = (_b: SrsEntry | undefined, l: SrsEntry, r: SrsEntry): SrsEntry =>
-  r[1] > l[1] || (r[1] === l[1] && r[0] > l[0]) ? r : l;
+  n(r[2]) !== n(l[2]) ? (n(r[2]) > n(l[2]) ? r : l) : r[1] > l[1] || (r[1] === l[1] && r[0] > l[0]) ? r : l;
 
 /** The day a kanji was first met; 1 means "restored from a code" and gives way to a real day. */
 const mergeSeen = (_b: number | undefined, l: number, r: number): number => (l <= 1 ? r : r <= 1 ? l : Math.min(l, r));
@@ -156,13 +157,27 @@ function byId<T extends { id: string }>(list: unknown): Dict<T> {
   return out;
 }
 
+/** A set changed on both devices: this device's name and order, with kanji added or removed on either side. */
+function mergeSet(b: StoredSet | undefined, l: StoredSet, r: StoredSet): StoredSet {
+  const lk = Array.isArray(l.kanji) ? l.kanji : [];
+  const rk = Array.isArray(r.kanji) ? r.kanji : [];
+  const bk = b && Array.isArray(b.kanji) ? b.kanji : [];
+  const removedThere = new Set(b ? bk.filter((c) => !rk.includes(c)) : []);
+  const removedHere = new Set(b ? bk.filter((c) => !lk.includes(c)) : []);
+  const kanji = [
+    ...lk.filter((c) => !removedThere.has(c)),
+    ...rk.filter((c) => !lk.includes(c) && !removedHere.has(c)),
+  ];
+  return { ...l, kanji: [...new Set(kanji)] };
+}
+
 /** User sets: in this device's order, then sets that came from the other device. */
 function mergeSets(b: unknown, l: unknown, r: unknown): StoredSet[] {
   const merged = threeWay(
     b === undefined ? undefined : byId<StoredSet>(b),
     byId<StoredSet>(l),
     byId<StoredSet>(r),
-    keepLocal,
+    mergeSet,
   );
   const order = [...Object.keys(byId(l)), ...Object.keys(byId(r))];
   return [...new Set(order)].filter((id) => id in merged).map((id) => merged[id]!);
@@ -182,17 +197,24 @@ function mergeHistory(l: unknown, r: unknown): SentenceTestRecord[] | undefined 
 function mergeStreak(l: SyncData['streak'], r: SyncData['streak']): SyncData['streak'] {
   if (!isObj(l)) return isObj(r) ? r : undefined;
   if (!isObj(r)) return l;
-  if (l.d !== r.d) return l.d > r.d ? l : r;
-  return n(r.n) > n(l.n) ? r : l;
+  // Two runs of days that overlap or touch are one streak: from the earlier start to the later end.
+  const [late, early] = dayOf(l.d) >= dayOf(r.d) ? [l, r] : [r, l];
+  const end = dayOf(late.d);
+  const start = (s: typeof l): number => dayOf(s.d) - (Math.max(1, n(s.n)) - 1) * DAY;
+  if (!end || !dayOf(early.d) || dayOf(early.d) < start(late) - DAY) return late;
+  const from = Math.min(start(late), start(early));
+  return { ...late, n: Math.round((end - from) / DAY) + 1 };
 }
 
+const DAY = 86_400_000;
 const dayOf = (d: unknown): number => (typeof d === 'string' ? Date.parse(d) || 0 : 0);
 
 function mergeDaily(b: Daily | undefined, l: Daily | undefined, r: Daily | undefined): Daily | undefined {
   if (!isObj(l)) return isObj(r) ? r : undefined;
   if (!isObj(r)) return l;
   if (l.d !== r.d) return dayOf(l.d) > dayOf(r.d) ? l : r;
-  const base = isObj(b) && b.d === l.d ? b : undefined;
+  // A base from an earlier day means both devices counted today from zero; with no base at all, take the larger.
+  const base = isObj(b) ? (b.d === l.d ? b : { d: l.d, trace: 0, recall: 0, quiz: 0 }) : undefined;
   return {
     ...r,
     ...l,
