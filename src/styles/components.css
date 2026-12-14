@@ -45,6 +45,16 @@
 .status:empty {
   display: none;
 }
+/* A calm note with an icon, such as "sync is paused". */
+.notice {
+  display: flex;
+  gap: 10px;
+  max-width: none;
+  padding: 10px 12px;
+  background: var(--sf);
+  border-radius: var(--r);
+}
+
 .warn {
   display: flex;
   gap: 10px;

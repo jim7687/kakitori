@@ -14,6 +14,7 @@ import { currentStreak, DAILY_GOAL, daily, streakDoneToday } from '../domain/str
 import { button, linkButton, note, progressBar, row, rows, storageWarning, textLink, tile } from '../ui/kit';
 import { installCard } from './install';
 import { newSetForm, sampleSetButton, setRow } from './sets-common';
+import { reconnectNote } from './sync-settings';
 
 const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -243,6 +244,7 @@ function setsBlock(): HTMLElement {
 export function homeScreen(): Screen {
   const el = h('div', { class: 'home' });
   const installing = installCard();
+  const reconnect = reconnectNote();
   const render = () => {
     const now = new Date();
     el.replaceChildren(
@@ -263,6 +265,7 @@ export function homeScreen(): Screen {
         ),
       ),
       storageWarning() ?? '',
+      reconnect.el,
       installing.el,
       nextBlock(),
       todayBlock(now),
@@ -281,7 +284,10 @@ export function homeScreen(): Screen {
     title: 'Home',
     jp: 'ホーム',
     tab: 'home',
-    dispose: installing.stop,
+    dispose: () => {
+      installing.stop();
+      reconnect.stop();
+    },
     actions: [
       h(
         'a',

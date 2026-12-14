@@ -13,6 +13,7 @@ import {
 import type { Screen, ScreenContext } from '../app/screen';
 import { supportNote } from '../app/shell';
 import { isSupporter, KOFI, setSupporter } from '../app/support';
+import { syncAccount } from '../app/sync';
 import { applyTheme } from '../app/theme';
 import { RELEASES, showWhatsNew } from '../app/whats-new';
 import { type Child, fill, h, ja } from '../core/dom';
@@ -38,6 +39,7 @@ import {
 import { openSheet } from '../ui/sheet';
 import { downloadText } from './backup';
 import { install } from './install';
+import { syncSection } from './sync-settings';
 import { writingSettings } from './writing-settings';
 
 const TEXT_SIZES = ['Small', 'Default', 'Large', 'Larger', 'Largest'];
@@ -266,6 +268,7 @@ function confirmReset(): void {
 
 export function settingsScreen(): Screen {
   const app = appSection();
+  const sync = syncSection();
   const browserTab = isIOS() && !isStandalone();
   return {
     el: h(
@@ -305,6 +308,7 @@ export function settingsScreen(): Screen {
             )
           : null,
       ),
+      sync.el ?? '',
       section(
         'Your data',
         rows(
@@ -316,7 +320,9 @@ export function settingsScreen(): Screen {
           }),
         ),
         note(
-          'Your sets and progress are stored in this browser only.',
+          sync.el && syncAccount()
+            ? 'Your sets and progress are stored in this browser and in your Google Drive.'
+            : 'Your sets and progress are stored in this browser only.',
           browserTab
             ? ' Safari can clear the data of a website that has not been opened for seven days. Add Kakitori to the Home Screen, or keep a backup.'
             : '',
@@ -329,7 +335,10 @@ export function settingsScreen(): Screen {
     title: 'Settings',
     jp: '設定',
     tab: 'settings',
-    dispose: app.stop,
+    dispose: () => {
+      app.stop();
+      sync.stop();
+    },
   };
 }
 
