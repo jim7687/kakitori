@@ -327,7 +327,7 @@ Flat. There are no cast shadows and no gradients. Depth is tonal and has three s
 
 ## Shapes
 
-One radius: `--r` (6px) on every button, field, card, row, tile, stat, choice, the board, the seal and the toast. Small things drawn inside a control use 4px: a segment inside its track, a checkbox, a progress box, a day box, a keyboard hint. A sheet uses twice the radius (12px), on its top corners only when it rises from the bottom of a phone. Progress tracks are 3 to 4px tall with a 2px radius. Only the brand mark and the count pill are fully round.
+One radius: `--r` (6px) on every button, field, card, row, tile, stat, choice, the board, the seal and the toast. Small things drawn inside a control use 4px: a segment inside its track, a checkbox, a progress box, a day box, a keyboard hint. A sheet uses twice the radius (12px), on its top corners only when it rises from the bottom of a phone. Progress tracks are 3 to 4px tall with a 2px radius. Only the brand mark, the count pill and the Sign in with Google button are fully round.
 
 Borders are 1px Rule. A default button, a field, a quiz choice and the board have a border; cards, rows and stats do not and rely on tone. Line style carries state in the small boxes: solid Rule is empty, dashed ochre is started or today, dotted is a day still ahead, a filled moss box is done, and a 1.5px vermilion border turned 4 degrees is a stamped day.
 
@@ -345,6 +345,7 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **Danger and armed:** a destructive button is a default button with Error red text; the first tap arms it (filled Error red, Paper text, new wording) and the second tap acts.
 - **Big:** 52px tall, 12px 20px, 1.0625rem; used full width for the main action at the end of a screen.
 - **Icon button:** 44 by 44px, no fill, ink icon; Ink wash when pressed or hovered. A secondary one is Faded ink and may be 40px with a fine pointer.
+- **Sign in with Google:** the one exception to the radius: a fully round pill, as Google's own sign-in buttons are, so it is recognised at a glance. Sheet fill, a 1px border of ink at 45%, ink text, 8px 20px 8px 14px, and Google's "G" at 20px in its own four colours (never recoloured) with a 10px gap. Hover: Pressed paper. Used for Sign in with Google, Continue with Google and Reconnect, never for anything else.
 - **Focus:** a 2px ink outline, 2px off the edge, on `:focus-visible` only.
 
 ### Segmented control and tabs
