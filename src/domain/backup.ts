@@ -259,7 +259,7 @@ function unpack(o: Record<string, unknown>): Record<string, unknown> {
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const count = (x: unknown): number | undefined =>
   typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : undefined;
-const RESERVED_IDS = new Set(['review', 'lookup', '__proto__', 'constructor', 'prototype']);
+const RESERVED_IDS = new Set(['review', 'lookup', 'kanamix', '__proto__', 'constructor', 'prototype']);
 
 function cleanSet(x: unknown): StoredSet | undefined {
   if (!isObj(x) || typeof x.id !== 'string' || !x.id) return undefined;

@@ -8,6 +8,7 @@ import { extractKanji, isKanji, kanji } from './kanji';
 
 export const REVIEW_ID = 'review';
 export const LOOKUP_ID = 'lookup';
+export const KANA_MIX_ID = 'kanamix';
 
 const generated = new Map<string, StudySet>();
 
@@ -25,6 +26,14 @@ export function setLookupSet(c: string): StudySet {
   return set;
 }
 
+/** Kana from the rows already written, mixed, written from memory. */
+export function setKanaMixSet(items: string[]): StudySet {
+  const name = items.some((c) => /[ァ-ヺ]/.test(c)) ? 'Katakana mix' : 'Hiragana mix';
+  const set: StudySet = { id: KANA_MIX_ID, name, kanji: items, ro: true };
+  generated.set(KANA_MIX_ID, set);
+  return set;
+}
+
 /**
  * Rebuilds the pseudo-sets from the stored session. After a reload (or when another tab has changed the
  * state) a saved review or lookup session needs its set back before it can resume.
@@ -34,6 +43,7 @@ export function restoreGeneratedSets(): void {
   const session = S.session;
   if (session?.id === REVIEW_ID) setReviewSet([...new Set(session.queue)]);
   if (session?.id === LOOKUP_ID && session.queue[0]) setLookupSet(session.queue[0]);
+  if (session?.id === KANA_MIX_ID) setKanaMixSet([...new Set(session.queue)]);
 }
 
 export const ownSet = (id: string | undefined): StoredSet | undefined =>

@@ -23,6 +23,8 @@ one. Do not put release notes in `README.md`.
   test counts for today and the streak (`sentenceRecall`).
 - A stroke that matches nothing says what was off: too short, too long, where to start or end, or the shape
   (`missHint`; README lists this as an intended difference from 1.8.3).
+- Mixed kana review on the Kana screen once a group is written: up to 15 kana from the written groups of the
+  script, missed ones first, from memory (`kanaMix`, pseudo-set `kanamix`, reserved in backups).
 
 ## 2.2.1
 
