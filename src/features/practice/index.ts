@@ -2,7 +2,7 @@
 import { env, sessionHome, setSummary } from '../../app/actions';
 import { back, go } from '../../app/router';
 import type { ScreenResult } from '../../app/screen';
-import { h, on } from '../../core/dom';
+import { h, mixed, on } from '../../core/dom';
 import { reducedMotion } from '../../core/platform';
 import { S, save } from '../../core/store';
 import { findSet } from '../../data/sets';
@@ -44,7 +44,7 @@ export function practiceScreen(): ScreenResult {
 
   const paintBar = (): void => {
     const mode = quiz ? 'Quiz' : rt.mode === 'recall' ? 'Recall' : 'Trace';
-    label.textContent = `${set.name} · ${mode}`;
+    label.replaceChildren(h('span', {}, mixed(`${set.name} · ${mode}`)));
     count.textContent = `${rt.i + 1} of ${rt.queue.length}`;
     count.setAttribute('aria-label', `${quiz ? 'Question' : 'Attempt'} ${rt.i + 1} of ${rt.queue.length}`);
     meter.setAttribute('aria-valuemax', String(rt.queue.length));

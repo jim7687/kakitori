@@ -42,6 +42,8 @@ export interface Config {
   haptics?: boolean;
   /** v2: the user has said that they support the project; the note asking for support comes less often. */
   supporter?: boolean;
+  /** 2.4: items to complete each day, one of GOALS (domain/streak.ts). Missing means 20. Ignored by earlier versions. */
+  goal?: number;
 }
 
 /** A set the user made. Built-in groups have the same three fields plus flags, and are never stored. */
@@ -214,6 +216,8 @@ export interface AppState {
   stest?: SentenceTestRun;
   /** Finished sentence tests, newest first. Optional. */
   shist?: SentenceTestRecord[];
+  /** 2.4: the learner's own note for a kanji, by character (a story, a hint). Optional; ignored by earlier versions. */
+  notes?: Record<string, string>;
   streak?: Streak;
   daily?: Daily;
   /**

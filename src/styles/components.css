@@ -29,6 +29,10 @@
   display: grid;
   max-width: 460px;
 }
+/* In a sheet the stack spans the sheet, so its edges line up with the text above it. */
+.sheet-body .btns-stack {
+  max-width: none;
+}
 .card {
   padding: 16px;
   background: var(--sf);
@@ -984,4 +988,13 @@ textarea.input {
 .word-gloss {
   display: block;
   font-size: 0.875rem;
+}
+
+/* The learner's own note on a kanji, on its card: their words, set apart from the data by a rule on the left. */
+.kcard-note {
+  margin: 4px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--ln);
+  line-height: 1.5;
+  white-space: pre-line;
 }
