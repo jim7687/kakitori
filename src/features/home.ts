@@ -112,6 +112,34 @@ function nextBlock(): HTMLElement {
   return h('section', { class: 'sec' }, h('h2', {}, heading), h('div', { class: 'card next' }, entries));
 }
 
+/** Nothing studied yet on this device: no set, no session, nothing opened, nothing scheduled. */
+const firstVisit = (): boolean =>
+  !S.sets.length && !S.session && !S.last && !Object.keys(S.srs).length && !Object.keys(S.stats).length;
+
+/** For a first visit: the way through, in four short steps. It goes once something has been studied. */
+function howItWorks(): HTMLElement {
+  const step = (title: string, text: string): HTMLElement => h('li', {}, h('b', {}, title), ' ', text);
+  return h(
+    'section',
+    { class: 'sec' },
+    h('h2', {}, 'How Kakitori works'),
+    h(
+      'ol',
+      { class: 'how' },
+      step('Trace.', 'Write each character over a faint template, stroke by stroke, in the right order.'),
+      step('Write it from memory.', 'The board is empty this time; Reveal shows the strokes if you are stuck.'),
+      step('Take the quiz.', 'Readings and meanings, four choices each.'),
+      step(
+        'Review.',
+        'What you wrote from memory comes back on Home when it is time, a day later, then a few days, then weeks.',
+      ),
+    ),
+    note(
+      'Everything stays on this device; there is no account to make. You can save a backup or sync with Google Drive in Settings.',
+    ),
+  );
+}
+
 /** When the next review comes, in a few words. */
 function upcoming(): string {
   const next = nextReview(S.srs, dayNumber(), isKanji);
@@ -270,6 +298,7 @@ export function homeScreen(): Screen {
       storageWarning() ?? '',
       // What to do next comes first; offers about the app itself come after it.
       nextBlock(),
+      firstVisit() ? howItWorks() : '',
       reconnect.el,
       installing.el,
       todayBlock(now),

@@ -4,12 +4,13 @@
 //   file v1   {app:'kakitori', v:1, sets, stats}
 //   file v2   {app:'kakitori', v:2, t, sets, stats, srs, seen, cfg, streak, last, jdone, kdone}
 //             shist (finished sentence tests) is optional and only present when there are any
+//             notes (the learner's notes on kanji, 2.4) is optional too; the packed form leaves them out
 //   code      KK<format><compressed>.<base64url>   format 2 = a file object, 3 = the packed form below;
 //             compressed 1 = raw DEFLATE of the UTF-8 JSON, 0 = plain
 //   packed    {v:3, s, r, g, l, e, j, d, c, t}; the "lite" variant for QR codes leaves out e, c and t
 //
 // Everything read from a backup is untrusted: it is checked and rebuilt field by field before use.
-import { dict, TOLERANCES } from '../core/store';
+import { cleanNote, dict, TOLERANCES } from '../core/store';
 import type {
   AppState,
   Config,
@@ -40,6 +41,7 @@ export interface Backup {
   last: string | null;
   /** Finished sentence tests, when the backup has any. Absent in every backup made before they existed. */
   shist?: SentenceTestRecord[];
+  notes?: Record<string, string>;
 }
 
 export class BackupError extends Error {
@@ -92,6 +94,7 @@ export function snapshot(S: AppState, now: number = Date.now()) {
     jdone: S.jdone,
     kdone: S.kdone,
     ...(S.shist?.length ? { shist: S.shist } : {}),
+    ...(S.notes && Object.keys(S.notes).length ? { notes: S.notes } : {}),
   };
 }
 
@@ -354,6 +357,8 @@ export function cleanBackup(raw: unknown): Backup {
   };
   const shist = normalizeHistory(raw.shist);
   if (shist.length) backup.shist = shist;
+  const notes = dict(raw.notes, cleanNote);
+  if (Object.keys(notes).length) backup.notes = notes;
   return backup;
 }
 
@@ -433,6 +438,7 @@ export function applyBackup(S: AppState, b: Backup, setExists: (id: string) => b
   if (b.cfg) Object.assign(S.cfg, b.cfg);
   if (b.streak && (!S.streak || b.streak.d >= String(S.streak.d))) S.streak = b.streak;
   if (b.last && setExists(b.last)) S.last = b.last;
+  if (b.notes) S.notes = { ...S.notes, ...b.notes };
   if (b.shist?.length) {
     const byId = new Map<string, SentenceTestRecord>();
     for (const record of [...b.shist, ...(S.shist ?? [])]) {

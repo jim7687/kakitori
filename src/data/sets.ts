@@ -20,8 +20,10 @@ export function setReviewSet(kanji: string[]): StudySet {
 }
 
 /** A single kanji practised from its dictionary page. */
-export function setLookupSet(c: string): StudySet {
-  const set: StudySet = { id: LOOKUP_ID, name: 'Practice', kanji: [c], ro: true };
+/** Practice outside any set: one kanji from its page, or the kanji of a word from the dictionary, in order. */
+export function setLookupSet(chars: string | readonly string[]): StudySet {
+  const kanji = [...new Set(typeof chars === 'string' ? [chars] : chars)];
+  const set: StudySet = { id: LOOKUP_ID, name: 'Practice', kanji, ro: true };
   generated.set(LOOKUP_ID, set);
   return set;
 }
@@ -42,7 +44,7 @@ export function restoreGeneratedSets(): void {
   generated.clear();
   const session = S.session;
   if (session?.id === REVIEW_ID) setReviewSet([...new Set(session.queue)]);
-  if (session?.id === LOOKUP_ID && session.queue[0]) setLookupSet(session.queue[0]);
+  if (session?.id === LOOKUP_ID && session.queue[0]) setLookupSet(session.queue);
   if (session?.id === KANA_MIX_ID) setKanaMixSet([...new Set(session.queue)]);
 }
 

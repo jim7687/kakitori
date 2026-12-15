@@ -38,6 +38,7 @@ export type SyncData = Dict<unknown> & {
   streak?: { d: string; n: number };
   daily?: Daily;
   cfg?: Partial<Config>;
+  notes?: Dict<string>;
 };
 
 /** What is stored in Drive. */
@@ -224,7 +225,20 @@ function mergeDaily(b: Daily | undefined, l: Daily | undefined, r: Daily | undef
   };
 }
 
-const HANDLED = new Set(['v', 'sets', 'stats', 'srs', 'seen', 'jdone', 'kdone', 'shist', 'streak', 'daily', 'cfg']);
+const HANDLED = new Set([
+  'v',
+  'sets',
+  'stats',
+  'srs',
+  'seen',
+  'jdone',
+  'kdone',
+  'shist',
+  'streak',
+  'daily',
+  'cfg',
+  'notes',
+]);
 
 /** Merges this device's data with the data in Drive, given the data as it was after the last sync. */
 export function mergeSync(base: SyncData | null, local: SyncData, remote: SyncData): SyncData {
@@ -252,6 +266,9 @@ export function mergeSync(base: SyncData | null, local: SyncData, remote: SyncDa
     remote.cfg as Dict<unknown>,
     b ? keepLocal : (_b, _l, r) => r,
   );
+  // Notes kanji by kanji: one written on each device both stay; the same note changed on both keeps this one.
+  const notes = threeWay(b?.notes, local.notes, remote.notes, keepLocal);
+  if (Object.keys(notes).length) out.notes = notes;
   const history = mergeHistory(local.shist, remote.shist);
   if (history) out.shist = history;
   const streak = mergeStreak(local.streak, remote.streak);

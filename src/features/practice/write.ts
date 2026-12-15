@@ -226,7 +226,9 @@ export function writingView(host: PracticeHost, item: string, ci = 0, earlier = 
   const openInfo = (): void => {
     openSheet({
       title: kana ? 'About this kana' : 'About this kanji',
-      content: kana ? kanaInfo(item, kana, c, !revealed()) : kanjiCard(c, { hidden: !revealed(), allMeanings: true }),
+      content: kana
+        ? kanaInfo(item, kana, c, !revealed())
+        : kanjiCard(c, { hidden: !revealed(), allMeanings: true, note: true }),
     });
   };
 

@@ -88,7 +88,7 @@ export function doneScreen(): ScreenResult {
     backLabel = 'Back to Home';
     leave = () => backTo('/');
   } else if (result.setId === LOOKUP_ID) {
-    backLabel = `Back to ${set?.kanji[0] ?? 'the kanji'}`;
+    backLabel = (set?.kanji.length ?? 0) > 1 ? 'Back to the kanji' : `Back to ${set?.kanji[0] ?? 'the kanji'}`;
     leave = () => backTo(home);
   } else if (set?.jlpt) {
     const level = set.jlpt;

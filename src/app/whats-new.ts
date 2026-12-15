@@ -16,6 +16,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.4.0',
+    items: [
+      'Write your own note on a kanji, a story or a hint that helps you remember it, on its page. It shows again when you learn and write that kanji.',
+      'Choose your daily goal in Settings: 10, 20, 30 or 50 a day.',
+      'When nothing is due, Home tells you when your next review comes.',
+      'The quiz now also asks how words are read, not only single kanji.',
+      'A word in the dictionary has a button to write its kanji.',
+      'After the last group of a level, Kakitori carries on to the next level, and from hiragana to katakana.',
+      'Sentence tests give the writing board more room on small phones and work better with a screen reader.',
+      'Smaller fixes: steadier Settings, Home shows what to do next first, buttons in pop-ups line up, and Reveal shows the stroke order even with Reduce Motion on.',
+    ],
+  },
+  {
     version: '2.3.0',
     items: [
       'After tracing a set, Kakitori now suggests writing it from memory, then the quiz, then the next group.',

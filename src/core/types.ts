@@ -216,6 +216,8 @@ export interface AppState {
   stest?: SentenceTestRun;
   /** Finished sentence tests, newest first. Optional. */
   shist?: SentenceTestRecord[];
+  /** 2.4: the learner's own note for a kanji, by character (a story, a hint). Optional; ignored by earlier versions. */
+  notes?: Record<string, string>;
   streak?: Streak;
   daily?: Daily;
   /**

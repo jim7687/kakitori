@@ -100,6 +100,15 @@ function repairSession(x: unknown): Session | null {
   return session;
 }
 
+/** The longest a note on a kanji may be. */
+export const NOTE_MAX = 500;
+/** A note as stored: text on one character, trimmed, not empty, at most NOTE_MAX characters. */
+export const cleanNote = (value: unknown, key: string): string | undefined => {
+  if (typeof value !== 'string' || [...key].length !== 1) return undefined;
+  const text = value.trim();
+  return text ? [...text].slice(0, NOTE_MAX).join('') : undefined;
+};
+
 function repairConfig(x: unknown): Config {
   const cfg = { ...DEFAULT_CONFIG, ...(isObj(x) ? x : {}) } as Config;
   const bool = (k: 'tpl' | 'hint' | 'shuffle' | 'missed' | 'autoHint' | 'autoNext' | 'repeatPerfect') => {
@@ -146,6 +155,9 @@ export function repairState(raw: unknown): AppState {
   const sentenceHistory = normalizeHistory(state.shist);
   if (sentenceHistory.length) state.shist = sentenceHistory;
   else delete state.shist;
+  const notes = dict(state.notes, cleanNote);
+  if (Object.keys(notes).length) state.notes = notes;
+  else delete state.notes;
   state.cfg = repairConfig(state.cfg);
 
   const streak = state.streak as unknown;
