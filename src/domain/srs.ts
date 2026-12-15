@@ -62,6 +62,24 @@ export interface ReviewSummary {
   weak: number;
 }
 
+/** When the next kanji come due after today, and how many: null when none are scheduled. */
+export function nextReview(
+  srs: Srs,
+  today: number,
+  isKanji: (c: string) => boolean,
+): { inDays: number; count: number } | null {
+  let day = Number.POSITIVE_INFINITY;
+  let count = 0;
+  for (const [c, e] of Object.entries(srs)) {
+    if (!isKanji(c) || e[1] <= today) continue;
+    if (e[1] < day) {
+      day = e[1];
+      count = 1;
+    } else if (e[1] === day) count++;
+  }
+  return count ? { inDays: day - today, count } : null;
+}
+
 export function reviewSummary(srs: Srs, today: number, isKanji: (c: string) => boolean): ReviewSummary {
   let known = 0;
   let due = 0;

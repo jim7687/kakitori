@@ -345,7 +345,12 @@ export function kanaSetScreen(ctx: ScreenContext): ScreenResult {
       bar.el,
       panel,
       words ? section('Words in this group', note('Tap a word to hear it and see its kana.'), tiles(set)) : null,
-      next ? note('Next group: ', textLink(next.name, setPath(next), { 'data-replace': true })) : null,
+      next
+        ? note(
+            next.kana === set.kana ? 'Next group: ' : 'Next: katakana, ',
+            textLink(next.name, setPath(next), { 'data-replace': true }),
+          )
+        : null,
     ),
     title: set.name,
     jp: SCRIPTS[script].jp,

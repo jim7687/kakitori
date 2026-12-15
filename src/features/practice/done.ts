@@ -8,7 +8,7 @@ import { toast } from '../../app/toast';
 import { h, ja, plural } from '../../core/dom';
 import { formatDuration } from '../../core/time';
 import type { StudySet } from '../../core/types';
-import { findSet, itemLabel, KANA_MIX_ID, LOOKUP_ID, nextGroup, REVIEW_ID } from '../../data/sets';
+import { findSet, itemLabel, KANA_MIX_ID, LOOKUP_ID, nextGroup, nextLabel, REVIEW_ID } from '../../data/sets';
 import { REVIEW_SIZE } from '../../domain/srs';
 import { button, note, seal, section, stat, storageWarning, tile } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
@@ -88,7 +88,7 @@ export function doneScreen(): ScreenResult {
     backLabel = 'Back to Home';
     leave = () => backTo('/');
   } else if (result.setId === LOOKUP_ID) {
-    backLabel = `Back to ${set?.kanji[0] ?? 'the kanji'}`;
+    backLabel = (set?.kanji.length ?? 0) > 1 ? 'Back to the kanji' : `Back to ${set?.kanji[0] ?? 'the kanji'}`;
     leave = () => backTo(home);
   } else if (set?.jlpt) {
     const level = set.jlpt;
@@ -172,7 +172,7 @@ export function doneScreen(): ScreenResult {
           })
         : null,
       next
-        ? button(`Next group (${next.name})`, {
+        ? button(nextLabel(set as StudySet, next), {
             variant: fromMemory ? 'default' : 'primary',
             big: !fromMemory,
             block: true,

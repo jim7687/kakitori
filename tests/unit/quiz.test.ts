@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { QuizDirection, Script } from '../../src/core/types';
 import { kanji } from '../../src/data/kanji';
-import { kanaQuestion, kanjiQuestion, quizReading } from '../../src/domain/quiz';
+import { kanaQuestion, kanjiQuestion, quizReading, wordQuestion } from '../../src/domain/quiz';
 import { fixture, loadKanjiData, mulberry32 } from './helpers/data';
 
 interface Scraped {
@@ -46,6 +46,22 @@ describe('quiz rules', () => {
       expect(new Set(q.options.map((o) => o.label)).size).toBe(4);
       expect(q.options.filter((o) => o.item === '日')).toHaveLength(1);
     }
+  });
+
+  test('a word question: a word written with the kanji, four different readings, the right one its own', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const q = wordQuestion('見', ['見', '日', '本', '語'], mulberry32(seed));
+      expect(q).not.toBeNull();
+      if (!q) continue;
+      expect(q.word?.[0]).toContain('見');
+      expect(q.answer).toBe(q.word?.[1]);
+      expect(new Set(q.options.map((o) => o.label)).size).toBe(4);
+      expect(q.options.filter((o) => o.item === '見').map((o) => o.label)).toEqual([q.answer]);
+    }
+  });
+
+  test('a character with no example word gets no word question', () => {
+    expect(wordQuestion('x', ['日'], mulberry32(1))).toBeNull();
   });
 
   test('characters that are not in the kanji data are never offered', () => {

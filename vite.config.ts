@@ -43,6 +43,25 @@ export default defineConfig({
       // <html data-build>: the worker stores a page only if it names the worker's own build (src/sw.ts).
       transformIndexHtml: (html) => html.replace('%KK_BUILD%', BUILD),
     },
+    {
+      name: 'kakitori-preload-kanji',
+      // The app waits for kanji.json before its first screen. Fetched by the bundle, it would only start once the
+      // bundle has run; named here, the browser fetches it alongside the bundle.
+      transformIndexHtml: {
+        order: 'post',
+        handler(_html, ctx) {
+          const file = Object.keys(ctx.bundle ?? {}).find((name) => /(^|\/)kanji-[^/]*\.json$/.test(name));
+          if (!file) return [];
+          return [
+            {
+              tag: 'link',
+              attrs: { rel: 'preload', as: 'fetch', href: `./${file}`, crossorigin: 'anonymous' },
+              injectTo: 'head',
+            },
+          ];
+        },
+      },
+    },
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

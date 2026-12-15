@@ -30,7 +30,10 @@ export function beginSession(set: StudySet, kind: SessionKind, replace = false, 
   const open = S.session;
   // Starting something else would throw away a session with work in it: ask first.
   const other =
-    open && (open.id !== set.id || open.kind !== kind || (open.id === LOOKUP_ID && open.queue[0] !== set.kanji[0]));
+    open &&
+    (open.id !== set.id ||
+      open.kind !== kind ||
+      (open.id === LOOKUP_ID && [...new Set(open.queue)].sort().join('') !== [...set.kanji].sort().join('')));
   if (open && open.i > 0 && other) {
     confirmReplace(open, () => start(set, kind, replace, mode));
     return true;
@@ -45,7 +48,9 @@ function confirmReplace(open: { id: string; i: number; queue: string[] }, startN
       : open.id === KANA_MIX_ID
         ? 'A kana mix'
         : open.id === LOOKUP_ID
-          ? 'A single kanji'
+          ? new Set(open.queue).size > 1
+            ? 'Practice of a word'
+            : 'A single kanji'
           : (findSet(open.id)?.name ?? 'A set');
   openSheet({
     title: 'Finish the session in progress?',
@@ -93,7 +98,8 @@ export function beginKanaMix(script: Script, replace = false): boolean {
 }
 
 /** One kanji, practised from its dictionary page. */
-export const beginLookup = (c: string): boolean => beginSession(setLookupSet(c), 'study');
+/** Writes one kanji, or the kanji of a word in order, outside any set. */
+export const beginLookup = (chars: string | readonly string[]): boolean => beginSession(setLookupSet(chars), 'study');
 
 export function discardSession(): void {
   S.session = null;
