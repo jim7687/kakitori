@@ -104,14 +104,24 @@ export function quizView(host: PracticeHost, item: string): PracticeView {
       if (right) b.dataset.state = 'ok';
       else if (i === index) b.dataset.state = 'bad';
       b.querySelector('.choice-mark')?.replaceChildren(right ? icon('check', 18) : i === index ? icon('x', 18) : '');
+      // The marks are pictures: say in words which one was right and which was picked.
+      if (right || i === index)
+        b.append(h('span', { class: 'sr-only' }, right ? ' (correct answer)' : ' (your answer)'));
       b.disabled = true;
     });
     if (wrong) buzz();
     fill(card, explained(q));
     card.classList.add('q-card-answer');
-    message.textContent = wrong
-      ? `Not quite. This ${q.kind === 'kanji' ? 'kanji' : 'one'} comes back at the end.`
-      : 'Correct.';
+    fill(
+      message,
+      wrong
+        ? [
+            'Not quite: the answer is ',
+            japanese ? ja(q.answer, 'span') : q.answer,
+            `. This ${q.kind === 'kanji' ? 'kanji' : 'one'} comes back at the end.`,
+          ]
+        : 'Correct.',
+    );
     message.dataset.tone = wrong ? 'bad' : 'ok';
     next.hidden = false;
     next.focus({ preventScroll: true });

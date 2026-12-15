@@ -264,7 +264,7 @@ These are not accents; each appears only where it reports something.
 
 **The Fill Is Not The Line Rule.** Vermilion under white text is `--acf`; vermilion as text, border or stroke is `--ac`. They are equal in light and differ in dark. Never put white text on `--ac` or draw a line in `--acf`.
 
-**The Ink Selects Rule.** Form state is ink, not vermilion: the checked checkbox, the filled part and the knob of a slider, the focused field border and the focus ring are all `--ink`. The pressed segment is a lighter surface (`--seg-on`), not a colour.
+**The Ink Selects Rule.** Form state is ink, not vermilion: the checked checkbox, the filled part and the knob of a slider, the focused field border and the focus ring are all `--ink`. The pressed segment is a lighter surface (`--seg-on`) with an inset ink line, not a colour.
 
 **The Two Themes Rule.** Every colour is a token with a light and a dark value; dark follows the system unless `data-theme` on the root says otherwise. Tints are made with `color-mix` from tokens, never with a new hex. Contrast passes WCAG 2.2 AA in both themes.
 
@@ -349,7 +349,7 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **Focus:** a 2px ink outline, 2px off the edge, on `:focus-visible` only.
 
 ### Segmented control and tabs
-- **Segmented (one of a few):** a Pressed-paper track with 3px padding and 3px gaps; options at least 44px tall, 4px radius, Faded ink at 500. The pressed option is a Sheet-coloured block with ink text at 700. In dark the track is Sheet and the pressed option is Rule, so the chosen one is still the lighter one.
+- **Segmented (one of a few):** a Pressed-paper track with 3px padding and 3px gaps; options at least 44px tall, 4px radius, Faded ink at 500. The pressed option is a Sheet-coloured block with ink text at 700 and an inset 1px line of ink at 55%, so the choice does not rest on a faint fill alone. In dark the track is Sheet and the pressed option is Rule, so the chosen one is still the lighter one.
 - **In-page tabs:** words 24px apart on a 1px Rule; the selected word is ink at 700 with a 2px vermilion underline exactly as wide as the word. The width of the bold label is reserved, so nothing shifts on selection.
 
 ### Chips
