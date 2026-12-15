@@ -129,5 +129,35 @@ export function judge(
       return { ok: false, reason: 'earlier', message: `Stroke ${j + 1} is already written.` };
     }
   }
-  return { ok: false, reason: 'none', message: 'That stroke doesn’t match the template. Try again.' };
+  return { ok: false, reason: 'none', message: missHint(u, strokes[index]!, k) };
+}
+
+/** Where a point is off by, in words: "higher and further left". Empty when it is close enough. */
+function offBy(from: Point, to: Point, room: number): string {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const parts: string[] = [];
+  if (Math.abs(dy) > room * 0.7) parts.push(dy < 0 ? 'higher' : 'lower');
+  if (Math.abs(dx) > room * 0.7) parts.push(dx < 0 ? 'further left' : 'further right');
+  return parts.join(' and ');
+}
+
+/**
+ * Says what is wrong with a stroke that matches no stroke of the character: too short, too long, started or
+ * ended in the wrong place, or the right place with the wrong shape. Uses the same limits as strokeMatches.
+ */
+export function missHint(u: UserStroke, r: RefStroke, k: number): string {
+  const n = SAMPLES;
+  const ratio = r.L < 15 ? 1 : u.T / r.L;
+  if (ratio <= 0.4) return 'Keep going: this stroke is longer. Try again.';
+  if (ratio >= 2.2) return 'Too long: this stroke is shorter. Try again.';
+  if (dist(u.pts[0]!, r.pts[0]!) > k * 1.4) {
+    const where = offBy(u.pts[0]!, r.pts[0]!, k);
+    if (where) return `Start ${where}. Try again.`;
+  }
+  if (dist(u.pts[n - 1]!, r.pts[n - 1]!) > k * 1.5) {
+    const where = offBy(u.pts[n - 1]!, r.pts[n - 1]!, k);
+    if (where) return `End ${where}. Try again.`;
+  }
+  return 'Close, but the shape is off. Try again.';
 }

@@ -17,13 +17,15 @@
 }
 .next-main {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 14px;
 }
 .next-text {
   display: grid;
-  flex: 1;
+  /* On a narrow phone, or with the largest text, the button goes to its own row rather than cutting the name. */
+  flex: 1 1 140px;
   gap: 3px;
   min-width: 0;
 }
@@ -617,4 +619,18 @@
   padding: 0 6px;
   font: 600 1.625rem / 1.2 var(--fk);
   text-align: center;
+}
+
+/* Home, first visit: the four steps. */
+.how {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin: 0;
+  padding-left: 1.4em;
+  line-height: 1.5;
+}
+.how li::marker {
+  color: var(--mu);
+  font-weight: 700;
 }

@@ -4,6 +4,66 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.4.0
+
+- The dictionary's word page has "Write its kanji" (or "Write 食" for one): the word's kanji in order, as a
+  practice outside any set (`setLookupSet` takes several kanji; a reload restores them all).
+- Your own note on a kanji: written on its page, shown on the Learn card and in the Info sheet while writing
+  (once the kanji is shown). Stored as the optional `notes` field (one character to at most 500 characters),
+  merged kanji by kanji in sync, carried by backup files and code format 2; the packed code (QR) leaves notes out.
+- Quiz: about one kanji question in four asks how a word with the kanji is read (`wordQuestion`). The three
+  question types of 1.8.3 and their draws are unchanged, so the legacy replay still holds.
+- First visit: "How Kakitori works" on Home until anything has been studied.
+- Speak buttons only when the device has a Japanese voice (or has not listed its voices yet); speech picks the
+  Japanese voice explicitly.
+- A daily goal you choose in Settings (10, 20, 30 or 50; `cfg.goal`, optional, synced; missing means 20).
+- When nothing is due, Home says when the next review comes and how many kanji (`nextReview`).
+- Next group carries on across levels and scripts: the last N5 group leads to N4 01 ("On to JLPT N4"), the last
+  hiragana group to katakana ("On to katakana").
+- Sentence tests: each step moves the focus to what it is about (the Write button, the next word, the task,
+  the result), and the meaning of a chosen word is read out. On a short phone held upright the prompt is compact,
+  so the board grows (229px to 312px at 360x640).
+- With Reduce Motion on, Reveal and Hint show the strokes one after another instead of all at once.
+- Signing in to Google with the Drive box unticked now says so, instead of failing later with "reconnect".
+- In a sheet (support note, What’s new, replace session, backups) stacked buttons span the sheet; they stopped
+  at 460px and left a gap on the right of a wide sheet.
+- Home: the next action comes first, before the reconnect note and the install card; the install button is no
+  longer vermilion, so the next action keeps the one accent; the next-action row wraps on narrow screens.
+- Settings: the App and Sync sections are rebuilt only when what they say changes; download progress and
+  "Synced N minutes ago" update their text in place, so a tap or the focus is not lost while they move.
+- Japanese inside English is marked as Japanese in buttons, sheet titles, toasts, set names and the practice bar.
+- `kanji.json` is preloaded from `index.html`, so it downloads alongside the bundle instead of after it.
+- The dictionary worker is let go after three minutes in the background, and restarts on the next search.
+
+## 2.3.0
+
+- Starting another session while one with written items is open asks first (Continue that session / Discard it
+  and start this); before, the open session and everything written in it were silently replaced. Discard on a
+  set's screen now takes two taps.
+- "Mark correct" is now "Accept my stroke" and only works after the checker rejected the current stroke, so it
+  can no longer be used to pass Recall or Review without writing.
+- Only writing from memory moves a kanji that is already on the review schedule. Tracing and the quiz still
+  schedule a kanji met for the first time, but no longer push a due kanji weeks away or count a slip as a lapse.
+- Review ignores "Only missed" (it is always every due kanji), and its finish screen offers "Review N more"
+  while kanji are due instead of repeating the same ones.
+- The finish screen leads through a set: after tracing, "Now write them from memory"; after writing from memory,
+  "Take the quiz"; then the next group. Learn's last screen starts tracing directly. Sessions can take a mode
+  for themselves (`startSession`'s `modeOverride`) without changing the setting.
+- Home's "Pick up where you left off" follows the set studied last, also when reached by "Next group".
+- A finished sentence test counts as recall: correct kanji are reviewed, wrong ones come back tomorrow, and the
+  test counts for today and the streak (`sentenceRecall`).
+- A stroke that matches nothing says what was off: too short, too long, where to start or end, or the shape
+  (`missHint`; README lists this as an intended difference from 1.8.3).
+- Mixed kana review on the Kana screen once a group is written: up to 15 kana from the written groups of the
+  script, missed ones first, from memory (`kanaMix`, pseudo-set `kanamix`, reserved in backups).
+- With Reduce Motion on, a rejected stroke still shows in red (only its fade is dropped).
+- The chosen option of a segmented control (Trace/Recall, theme, …) has an inset ink line; DESIGN.md updated.
+- A full device is reported as full, with a pointer to saving a backup file, not as private browsing; the
+  warning also shows on the finish screen of a session that could not be saved (`full` in the store).
+- On a kanji's page, Write it / Words with / Add to set sit right under the card's head.
+- After a wrong quiz answer the message says the right one, and the choices say in hidden text which was right
+  and which was picked (`.sr-only`).
+
 ## 2.2.1
 
 Google Drive sync fixes:

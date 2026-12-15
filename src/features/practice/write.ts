@@ -145,7 +145,11 @@ export function writingView(host: PracticeHost, item: string, ci = 0, earlier = 
   // These two are about the stroke that comes next. When there is none, Next takes their place in the row,
   // where the thumb already is.
   const hint = recall ? action('eye', 'Reveal', () => reveal()) : action('hint', 'Hint', () => board.playHint());
-  const mark = action('check', 'Mark correct', () => board.markCorrect());
+  // Overrules the checker after it rejected a stroke; it is not a way past a stroke that was never written.
+  const mark = action('check', 'Accept my stroke', () => {
+    if (attempt.fails.has(attempt.idx)) board.markCorrect();
+    else say('Write the stroke first. If it is rejected and you are sure it was right, tap this to accept it.');
+  });
   const offerNext = (offer: boolean): void => {
     next.hidden = !offer;
     hint.hidden = offer;
@@ -222,7 +226,9 @@ export function writingView(host: PracticeHost, item: string, ci = 0, earlier = 
   const openInfo = (): void => {
     openSheet({
       title: kana ? 'About this kana' : 'About this kanji',
-      content: kana ? kanaInfo(item, kana, c, !revealed()) : kanjiCard(c, { hidden: !revealed(), allMeanings: true }),
+      content: kana
+        ? kanaInfo(item, kana, c, !revealed())
+        : kanjiCard(c, { hidden: !revealed(), allMeanings: true, note: true }),
     });
   };
 

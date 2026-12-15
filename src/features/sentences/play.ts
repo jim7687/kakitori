@@ -8,7 +8,9 @@ import type { ScreenResult } from '../../app/screen';
 import { type Child, fill, h, ja, on } from '../../core/dom';
 import { type IconName, icon } from '../../core/icons';
 import { S, save } from '../../core/store';
+import { dayNumber } from '../../core/time';
 import type { SentenceStroke, SentenceTestRun, SentenceWordGrade } from '../../core/types';
+import { isKanji } from '../../data/kanji';
 import type { SentenceExercise } from '../../data/sentences';
 import { loadStrokes, refStrokes, strokesReady } from '../../data/strokes';
 import { Attempt, attemptText } from '../../domain/attempt';
@@ -24,9 +26,12 @@ import {
   loadSentenceExamples,
   practicePool,
   practiceText,
+  sentenceRecall,
   sentenceTolerance,
   wordKey,
 } from '../../domain/sentence';
+import { srsUpdate } from '../../domain/srs';
+import { bumpStreak, daily } from '../../domain/streak';
 import { armed, button, iconButton, note, skeleton } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 import { kanjiCard, strokeGuide } from '../kanji-card';
@@ -92,7 +97,8 @@ export function sentencePlayScreen(): ScreenResult {
     fillBar,
   );
   const line = h('div', { class: 'st-line', lang: 'ja' });
-  const gloss = h('p', { class: 'st-gloss' });
+  // Read out when it changes: the meaning of the word that was just chosen.
+  const gloss = h('p', { class: 'st-gloss', 'aria-live': 'polite' });
   const body = h('div', { class: 'p-body' });
   const closeBtn = iconButton('x', 'Close. The test is saved.', () => back(home));
   const backBtn = iconButton('left', 'Back to the sentence', () => showOverview());
@@ -113,6 +119,18 @@ export function sentencePlayScreen(): ScreenResult {
     meter.setAttribute('aria-valuenow', String(run.i));
     fillBar.style.transform = `scaleX(${total ? run.i / total : 0})`;
   };
+
+  // Every step rebuilds the screen, and the focused button goes with it. A keyboard or screen-reader user would
+  // land back at the top of the page; this puts them on what the step is about instead. Only when the focus was
+  // lost that way: the focus on the screen itself after arriving, or in a sheet, stays where it is.
+  const land = (target: HTMLElement | null | undefined): void => {
+    const active = document.activeElement;
+    if (!target || (active && active !== document.body)) return;
+    if (!target.matches('button, a, [tabindex]')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  };
+  const nextWord = (): HTMLElement | null =>
+    line.querySelector<HTMLElement>('.st-word[data-state="open"], .st-word[data-state="draft"]');
 
   const dropBoard = (): void => {
     window.clearTimeout(moveTimer);
@@ -208,6 +226,11 @@ export function sentencePlayScreen(): ScreenResult {
         h('div', { class: 'st-foot' }, nav()),
       ),
     );
+    land(
+      body.querySelector<HTMLElement>('.st-word-actions .btn-primary') ??
+        nextWord() ??
+        body.querySelector('.st-foot .btn-primary'),
+    );
   }
 
   function peekActions(exercise: SentenceExercise): Child {
@@ -254,6 +277,14 @@ export function sentencePlayScreen(): ScreenResult {
     const record = finishRun(run, practicePool(run.kanji, run.level), Date.now());
     const rest = (S.shist ?? []).filter((item) => item.id !== record.id);
     S.shist = [record, ...rest].slice(0, HISTORY_LIMIT);
+    // Writing a word from memory is recall: it moves the review schedule and counts for today and the streak.
+    const recalled = sentenceRecall(record);
+    const written = Object.keys(recalled).length;
+    if (written) {
+      srsUpdate(S.srs, recalled, dayNumber(), isKanji);
+      daily(S).recall += written;
+      bumpStreak(S);
+    }
     delete S.stest;
     save();
     go(`/sentence/done/${encodeURIComponent(record.id)}`, { replace: true });
@@ -312,6 +343,7 @@ export function sentencePlayScreen(): ScreenResult {
         ),
       ),
     );
+    land(body.querySelector<HTMLElement>('.st-review'));
   }
 
   function showWriter(exercise: SentenceExercise, index: number): void {
@@ -460,7 +492,7 @@ export function sentencePlayScreen(): ScreenResult {
         title: ch.kind === 'kanji' ? 'About this kanji' : 'About this kana',
         content:
           ch.kind === 'kanji'
-            ? kanjiCard(ch.c, { hidden: !shown, allMeanings: true })
+            ? kanjiCard(ch.c, { hidden: !shown, allMeanings: true, note: true })
             : h(
                 'article',
                 { class: 'kcard' },
@@ -486,20 +518,23 @@ export function sentencePlayScreen(): ScreenResult {
       body,
       h(
         'div',
-        { class: 'w-view' },
+        { class: 'w-view st-writer' },
         h(
           'div',
           { class: 'w-prompt' },
           line,
           h('p', { class: 'w-task' }, 'Write the whole word, including the hiragana that stays hiragana.'),
-          h('p', { class: 'st-read' }, ja(word.h)),
-          gloss,
-          strip,
+          h('div', { class: 'st-head' }, h('p', { class: 'st-read' }, ja(word.h)), gloss),
           h(
             'div',
-            { class: 'btns st-word-actions' },
-            button('Check word', { onclick: checkEarly, attrs: doneChars.length ? undefined : { disabled: true } }),
-            button('Skip word', { onclick: skipWord }),
+            { class: 'st-tools' },
+            strip,
+            h(
+              'div',
+              { class: 'btns st-word-actions' },
+              button('Check word', { onclick: checkEarly, attrs: doneChars.length ? undefined : { disabled: true } }),
+              button('Skip word', { onclick: skipWord }),
+            ),
           ),
         ),
         h(
@@ -522,6 +557,7 @@ export function sentencePlayScreen(): ScreenResult {
     paintStrip();
     board.update();
     say(attemptText.stroke(0, strokes.length));
+    land(body.querySelector<HTMLElement>('.w-task'));
   }
 
   function commit(exercise: SentenceExercise, index: number, mark: CharInput): void {

@@ -6,14 +6,15 @@ import type { Rng } from '../core/random';
 import { pick, shuffle } from '../core/random';
 import type { QuizDirection, Script } from '../core/types';
 import { hasKatakana, KANA } from '../data/kana';
-import { allKanji, kanji } from '../data/kanji';
+import { allKanji, type ExampleWord, kanji } from '../data/kanji';
 
 export interface QuizOption {
   label: string;
   item: string;
 }
 
-export type KanjiQuestionType = 'meaning' | 'reading' | 'kanji';
+/** 'word' is asked only by wordQuestion: how a word with the kanji is read. */
+export type KanjiQuestionType = 'meaning' | 'reading' | 'kanji' | 'word';
 
 export interface KanjiQuestion {
   kind: 'kanji';
@@ -23,6 +24,8 @@ export interface KanjiQuestion {
   answer: string;
   question: string;
   options: QuizOption[];
+  /** For a word question: the word asked about. */
+  word?: ExampleWord;
 }
 
 export interface KanaQuestion {
@@ -48,6 +51,7 @@ const KANJI_QUESTION: Record<KanjiQuestionType, string> = {
   meaning: 'What does this kanji mean?',
   reading: 'How is it read? (On’yomi / Kun’yomi)',
   kanji: 'Which kanji matches this?',
+  word: 'How is this word read?',
 };
 
 export function kanjiQuestion(item: string, pool: readonly string[], rng: Rng = Math.random): KanjiQuestion {
@@ -75,6 +79,43 @@ export function kanjiQuestion(item: string, pool: readonly string[], rng: Rng = 
     answer,
     question: KANJI_QUESTION[type],
     options: shuffle([...options.entries()], rng).map(([label, c]) => ({ label, item: c })),
+  };
+}
+
+/**
+ * How a word written with the kanji is read: the reading of a kanji inside a real word, which on/kun pairs alone
+ * do not teach. Four readings of words; the others come from words of other kanji, as close in length as can be
+ * found. Null when the kanji has no example word written with it. Separate from kanjiQuestion, whose draws
+ * replay 1.8.3.
+ */
+export function wordQuestion(item: string, pool: readonly string[], rng: Rng = Math.random): KanjiQuestion | null {
+  const usable = (c: string): ExampleWord[] =>
+    (kanji(c)?.words ?? []).filter(([word, reading]) => word.includes(c) && reading && reading !== word);
+  const words = usable(item);
+  if (!words.length) return null;
+  const word = pick(words, rng);
+  const answer = word[1];
+  const options = new Map<string, string>([[answer, item]]);
+  const length = [...answer].length;
+  const add = (c: string, slack: number) => {
+    if (c === item) return;
+    const near = usable(c).filter(([, reading]) => Math.abs([...reading].length - length) <= slack);
+    if (!near.length) return;
+    const label = pick(near, rng)[1];
+    if (!options.has(label)) options.set(label, c);
+  };
+  for (const c of shuffle(pool, rng)) if (options.size < 4) add(c, 1);
+  const all = allKanji();
+  for (let tries = 0; options.size < 4 && tries < 800; tries++) add(pick(all, rng).c, tries < 400 ? 1 : 3);
+  if (options.size < 4) return null;
+  return {
+    kind: 'kanji',
+    type: 'word',
+    item,
+    answer,
+    question: KANJI_QUESTION.word,
+    options: shuffle([...options.entries()], rng).map(([label, c]) => ({ label, item: c })),
+    word,
   };
 }
 

@@ -3,6 +3,11 @@ import { dateKey, dayString } from '../core/time';
 import type { AppState, Daily } from '../core/types';
 
 export const DAILY_GOAL = 20;
+/** The daily goals a learner can choose. */
+export const GOALS = [10, 20, 30, 50] as const;
+/** The learner's daily goal. */
+export const dailyGoal = (cfg: { goal?: number }): number =>
+  GOALS.includes(cfg.goal as (typeof GOALS)[number]) ? (cfg.goal as number) : DAILY_GOAL;
 
 /** The streak as it stands now: it lapses when neither today nor yesterday has a finished session. */
 export function currentStreak(state: Pick<AppState, 'streak'>, now: Date = new Date()): number {

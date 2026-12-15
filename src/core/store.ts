@@ -100,6 +100,15 @@ function repairSession(x: unknown): Session | null {
   return session;
 }
 
+/** The longest a note on a kanji may be. */
+export const NOTE_MAX = 500;
+/** A note as stored: text on one character, trimmed, not empty, at most NOTE_MAX characters. */
+export const cleanNote = (value: unknown, key: string): string | undefined => {
+  if (typeof value !== 'string' || [...key].length !== 1) return undefined;
+  const text = value.trim();
+  return text ? [...text].slice(0, NOTE_MAX).join('') : undefined;
+};
+
 function repairConfig(x: unknown): Config {
   const cfg = { ...DEFAULT_CONFIG, ...(isObj(x) ? x : {}) } as Config;
   const bool = (k: 'tpl' | 'hint' | 'shuffle' | 'missed' | 'autoHint' | 'autoNext' | 'repeatPerfect') => {
@@ -117,6 +126,7 @@ function repairConfig(x: unknown): Config {
   if (cfg.fs !== undefined) cfg.fs = Math.min(3, Math.max(-1, Math.round(num(cfg.fs))));
   if (cfg.haptics !== undefined && typeof cfg.haptics !== 'boolean') delete cfg.haptics;
   if (cfg.supporter !== undefined && typeof cfg.supporter !== 'boolean') delete cfg.supporter;
+  if (cfg.goal !== undefined && ![10, 20, 30, 50].includes(cfg.goal)) delete cfg.goal;
   return cfg;
 }
 
@@ -145,6 +155,9 @@ export function repairState(raw: unknown): AppState {
   const sentenceHistory = normalizeHistory(state.shist);
   if (sentenceHistory.length) state.shist = sentenceHistory;
   else delete state.shist;
+  const notes = dict(state.notes, cleanNote);
+  if (Object.keys(notes).length) state.notes = notes;
+  else delete state.notes;
   state.cfg = repairConfig(state.cfg);
 
   const streak = state.streak as unknown;
@@ -228,6 +241,8 @@ export function loadState(storage: StorageLike | null, now: number = Date.now())
 export let S: AppState = repairState(null);
 /** True when nothing can be stored: progress lasts only until the page is closed. */
 export let blocked = false;
+/** True when the last save failed because the device's storage is full (not because storage is refused). */
+export let full = false;
 /** Key of the copy that was kept if the stored data could not be read. */
 export let recovered: string | null = null;
 
@@ -258,6 +273,10 @@ export function onSave(listener: () => void): () => void {
   return () => saveListeners.delete(listener);
 }
 
+const isQuotaError = (error: unknown): boolean =>
+  error instanceof DOMException &&
+  (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED' || error.code === 22);
+
 export function save(): void {
   if (!backing) {
     blocked = true;
@@ -265,8 +284,10 @@ export function save(): void {
   }
   try {
     backing.setItem(STORAGE_KEY, JSON.stringify(S));
-  } catch {
+    if (full) blocked = full = false;
+  } catch (error) {
     blocked = true;
+    full = isQuotaError(error);
   }
   for (const listener of saveListeners) listener();
 }

@@ -1,5 +1,5 @@
 // Learn: meeting the kanji of a set one at a time, before writing them.
-import { backToSet, setPath } from '../app/actions';
+import { backToSet, beginSession, setPath } from '../app/actions';
 import { go } from '../app/router';
 import type { ScreenContext, ScreenResult } from '../app/screen';
 import { h, ja } from '../core/dom';
@@ -40,7 +40,7 @@ export function learnScreen(ctx: ScreenContext): ScreenResult {
         note(`Kanji ${index + 1} of ${items.length}`),
         progressBar((index + 1) / items.length, 'Position in this set'),
       ),
-      kanjiCard(c),
+      kanjiCard(c, { note: true }),
       h(
         'div',
         { class: 'learn-nav' },
@@ -84,16 +84,16 @@ export function learnDoneScreen(ctx: ScreenContext): ScreenResult {
       'div',
       { class: 'stackv' },
       h('h2', { class: 'lead' }, 'You have met these kanji'),
-      note('Now practise writing them from memory of what you just saw. Trace mode is a good first step.'),
+      note('Next, trace them over a faint template. After that you can write them from memory.'),
       ja(set.kanji.join(' '), 'p', { class: 'glyphs' }),
       h(
         'div',
         { class: 'btns btns-stack' },
-        button('Practise writing', {
+        button('Trace them now', {
           variant: 'primary',
           big: true,
           block: true,
-          onclick: () => backToSet(set, 'write'),
+          onclick: () => beginSession(set, 'study', false, 'trace'),
         }),
         button('Take the quiz', { block: true, onclick: () => backToSet(set, 'quiz') }),
         button('Review the list', { block: true, onclick: () => backToSet(set, 'learn') }),

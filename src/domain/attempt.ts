@@ -57,9 +57,12 @@ export class Attempt {
     return false;
   }
 
-  /** "Mark correct": the user says the stroke was right. Clears the mistake on it and moves on. */
+  /**
+   * "Accept my stroke": the user says a stroke the checker rejected was right. Clears the mistake on it and
+   * moves on. Only after a rejection, so it cannot be used to skip a stroke in Recall or Review.
+   */
   markCorrect(): boolean {
-    if (this.done) return false;
+    if (this.done || !this.fails.has(this.idx)) return false;
     this.fails.delete(this.idx);
     this.imperfect = this.fails.size > 0;
     this.idx++;

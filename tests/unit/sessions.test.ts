@@ -264,3 +264,20 @@ describe('the note about supporting the app', () => {
     expect(Math.max(...gaps)).toBeLessThanOrEqual(15);
   });
 });
+
+describe('practice outside a set', () => {
+  test('the kanji of a word, each once and in order; a reload restores them all', () => {
+    const set = setLookupSet(['日', '本', '日']);
+    expect(set.kanji).toEqual(['日', '本']);
+    S.session = {
+      ...(S.session ?? {}),
+      id: set.id,
+      kind: 'study',
+      queue: ['日', '本', '日'],
+      i: 1,
+    } as typeof S.session;
+    restoreGeneratedSets();
+    expect(findSet(set.id)?.kanji).toEqual(['日', '本']);
+    S.session = null;
+  });
+});

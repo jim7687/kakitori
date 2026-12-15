@@ -198,7 +198,11 @@ export function createBoard(o: BoardOptions): Board {
       const path = svg('path', { d: s.d, pathLength: 1 });
       path.style.strokeDasharray = '1';
       anim.append(path);
-      if (still) continue;
+      // Without motion each stroke still appears in its turn, whole, so the order can be followed.
+      if (still) {
+        await sleep(450);
+        continue;
+      }
       await path
         .animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
           duration: Math.min(max, base + s.L * perUnit),
@@ -206,7 +210,7 @@ export function createBoard(o: BoardOptions): Board {
         })
         .finished.catch(() => {});
     }
-    await sleep(still ? hold + 600 : hold);
+    await sleep(still ? hold + 1000 : hold);
     if (mine === token) anim.replaceChildren();
   }
 

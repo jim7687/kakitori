@@ -77,6 +77,23 @@ async function call<K extends DictRequest['op']>(request: Extract<Unsent, { op: 
   return reply as Reply<K>;
 }
 
+// The whole dictionary in a worker takes tens of megabytes. A phone keeps a backgrounded app alive longer
+// when it holds less, so after a few minutes out of sight the worker is let go; the next search starts it again
+// from the device's own copy, which takes a moment.
+const IDLE_HIDDEN_MS = 3 * 60_000;
+let idleTimer = 0;
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(idleTimer);
+    if (document.visibilityState !== 'hidden' || !worker) return;
+    idleTimer = window.setTimeout(() => {
+      if (pending.size || searching || document.visibilityState !== 'hidden') return;
+      worker?.terminate();
+      worker = null;
+      loaded = 0;
+    }, IDLE_HIDDEN_MS);
+  });
+
 /** Starts loading the dictionary so the first search is fast. Errors surface on the first real call. */
 export function warmDictionary(): void {
   call({ op: 'warm' }).catch(() => {});

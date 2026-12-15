@@ -21,6 +21,7 @@ import { type IconName, icon } from '../core/icons';
 import { canVibrate, isIOS, isStandalone } from '../core/platform';
 import { clearStoredData, recovered, recoveredData, S, save } from '../core/store';
 import dictInfo from '../data/dict-info.json';
+import { dailyGoal, GOALS } from '../domain/streak';
 import {
   button,
   checkbox,
@@ -112,12 +113,22 @@ function appSection(): { el: HTMLElement; stop: () => void } {
             : 'Updates arrive when you reload the page.';
   };
   const lead = (name: IconName): HTMLElement => h('span', { class: 'row-icon' }, icon(name, 22));
+  // The rows are rebuilt only when what they say changes; download progress alone updates its text in place,
+  // so that a tap or the focus is not lost to a rebuild every few hundred milliseconds.
+  let shown = '';
   const paint = (): void => {
     const offline = offlineState();
     const state = installState();
     const phase = updatePhase();
     const progress = downloadProgress();
     const share = progress ? Math.round((100 * progress.done) / progress.total) : null;
+    const key = `${offline}|${state}|${phase}|${share === null}`;
+    const bar = list.querySelector<HTMLElement>('[data-share]');
+    if (key === shown && bar) {
+      bar.textContent = phase === 'downloading' ? `${share}% so far.` : `${share}% saved. ${OFFLINE.pending.sub}`;
+      return;
+    }
+    shown = key;
     fill(
       list,
       rows(
@@ -134,7 +145,7 @@ function appSection(): { el: HTMLElement; stop: () => void } {
               OFFLINE[offline].title,
               // The first download says how far it is.
               offline === 'pending' && share !== null
-                ? `${share}% saved. ${OFFLINE.pending.sub}`
+                ? h('span', { 'data-share': '' }, `${share}% saved. ${OFFLINE.pending.sub}`)
                 : OFFLINE[offline].sub,
             ),
         state === 'installed'
@@ -164,7 +175,9 @@ function appSection(): { el: HTMLElement; stop: () => void } {
             ? infoRow(
                 'download',
                 'Downloading a new version',
-                share === null ? 'You will be asked to restart when it is ready.' : `${share}% so far.`,
+                share === null
+                  ? 'You will be asked to restart when it is ready.'
+                  : h('span', { 'data-share': '' }, `${share}% so far.`),
               )
             : offline === 'unsupported'
               ? null
@@ -307,6 +320,21 @@ export function settingsScreen(): Screen {
               }),
             )
           : null,
+      ),
+      section(
+        'Daily goal',
+        segmented(
+          'Items a day',
+          GOALS.map((goal) => [goal, String(goal)] as const),
+          dailyGoal(S.cfg),
+          (goal) => {
+            S.cfg.goal = goal;
+            save();
+          },
+        ),
+        note(
+          'How many characters and answers fill the ring on Home each day. Choose what fits your day; any day with practice counts.',
+        ),
       ),
       sync.el ?? '',
       section(
