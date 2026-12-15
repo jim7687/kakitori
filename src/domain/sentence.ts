@@ -648,3 +648,23 @@ export function normalizeHistory(raw: unknown): SentenceTestRecord[] {
   }
   return out;
 }
+
+/**
+ * What a finished test says about each kanji written in it, in the form a session records
+ * ([attempts, mistakes, correct in a row]): a kanji written right counts as recalled, a wrong one as a mistake.
+ * Skipped and unanswered kanji say nothing. A kanji met several times counts once, a mistake winning.
+ */
+export function sentenceRecall(record: SentenceTestRecord): Record<string, [number, number, number]> {
+  const out: Record<string, [number, number, number]> = {};
+  for (const sentence of record.sentences)
+    for (const part of sentence.parts) {
+      if (!part.word || part.word.status !== 'answered') continue;
+      for (const ch of part.word.chars) {
+        if (ch.kind !== 'kanji' || ch.result === 'unanswered') continue;
+        const bad = ch.result === 'incorrect';
+        const was = out[ch.c];
+        out[ch.c] = was && (was[1] > 0 || !bad) ? was : [1, bad ? 1 : 0, bad ? 0 : 1];
+      }
+    }
+  return out;
+}

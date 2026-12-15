@@ -47,6 +47,13 @@ tools/                scripts that generate or check files in this repository
 No framework: screens are functions that build DOM with the `h()` helper in `src/core/dom.ts`. Each address
 in `src/app/routes.ts` maps to one screen.
 
+The tests compare with 1.8.3 (`tests/fixtures/legacy/`), except where 2.x differs on purpose:
+
+- A stroke that matches no stroke of the character gets a hint (too short, too long, start or end elsewhere,
+  shape) instead of 1.8.3's one message; the verdict itself is unchanged (`tests/unit/matcher.test.ts`).
+- Only writing from memory moves a kanji that is already on the review schedule; tracing and the quiz only
+  schedule kanji met for the first time (`src/domain/srs.ts`).
+
 ## What must not change
 
 People have Kakitori installed with months of progress in it. These keep that safe:
