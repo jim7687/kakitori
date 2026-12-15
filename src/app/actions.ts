@@ -3,10 +3,11 @@
 import { h } from '../core/dom';
 import { S, save } from '../core/store';
 import { dayNumber } from '../core/time';
-import type { SessionKind, StudySet, WriteMode } from '../core/types';
-import { isKana } from '../data/kana';
+import type { Script, SessionKind, StudySet, WriteMode } from '../core/types';
+import { isKana, KANA, KANA_LIST } from '../data/kana';
 import { isKanji } from '../data/kanji';
-import { findSet, LOOKUP_ID, REVIEW_ID, setLookupSet, setReviewSet } from '../data/sets';
+import { findSet, KANA_MIX_ID, LOOKUP_ID, REVIEW_ID, setKanaMixSet, setLookupSet, setReviewSet } from '../data/sets';
+import { kanaMix } from '../domain/focus';
 import { type Env, type Summary, startSession } from '../domain/session';
 import { REVIEW_SIZE, srsDue } from '../domain/srs';
 import { button, note } from '../ui/kit';
@@ -39,7 +40,13 @@ export function beginSession(set: StudySet, kind: SessionKind, replace = false, 
 
 function confirmReplace(open: { id: string; i: number; queue: string[] }, startNew: () => void): void {
   const name =
-    open.id === REVIEW_ID ? 'Review' : open.id === LOOKUP_ID ? 'A single kanji' : (findSet(open.id)?.name ?? 'A set');
+    open.id === REVIEW_ID
+      ? 'Review'
+      : open.id === KANA_MIX_ID
+        ? 'A kana mix'
+        : open.id === LOOKUP_ID
+          ? 'A single kanji'
+          : (findSet(open.id)?.name ?? 'A set');
   openSheet({
     title: 'Finish the session in progress?',
     content: [
@@ -60,7 +67,7 @@ function start(set: StudySet, kind: SessionKind, replace: boolean, mode?: WriteM
   const started = startSession(S, set, kind, false, env(), mode);
   if (!started.ok) return false;
   // Home's "Pick up where you left off" follows the set studied last, also when it was reached by "Next group".
-  if (set.id !== REVIEW_ID && set.id !== LOOKUP_ID) S.last = set.id;
+  if (!set.ro || set.jlpt || set.kana) S.last = set.id;
   go('/practice', { replace });
   return true;
 }
@@ -75,6 +82,16 @@ export function beginReview(replace = false): boolean {
 /** How many kanji are due for review now. */
 export const dueCount = (): number => srsDue(S.srs, dayNumber(), isKanji).length;
 
+/** The kana groups of a script that have been written at least once. */
+export const writtenGroups = (script: Script): StudySet[] => KANA_LIST[script].filter((set) => S.kdone[set.id]?.w);
+
+/** A mixed review of the kana already written in a script, from memory. False when none are written yet. */
+export function beginKanaMix(script: Script, replace = false): boolean {
+  const items = kanaMix(S.stats, writtenGroups(script), (c) => !!KANA.get(c)?.w, Math.random);
+  if (!items.length) return false;
+  return beginSession(setKanaMixSet(items), 'study', replace, 'recall');
+}
+
 /** One kanji, practised from its dictionary page. */
 export const beginLookup = (c: string): boolean => beginSession(setLookupSet(c), 'study');
 
@@ -86,6 +103,7 @@ export function discardSession(): void {
 /** The screen a session belongs to: where Close and "Back to set" lead. */
 export function sessionHome(session: { id: string; kind: SessionKind; queue: string[] }): string {
   if (session.id === REVIEW_ID) return '/';
+  if (session.id === KANA_MIX_ID) return `/kana?s=${/[ァ-ヺ]/.test(session.queue[0] ?? '') ? 'k' : 'h'}`;
   if (session.id === LOOKUP_ID) return `/k/${encodeURIComponent(session.queue[0] ?? '')}`;
   const set = findSet(session.id);
   if (!set) return '/';

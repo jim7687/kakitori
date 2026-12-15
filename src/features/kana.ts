@@ -1,5 +1,5 @@
 // The Kana tab: the two syllabaries group by group, and one group with its writing test and its quiz.
-import { beginSession, setPath } from '../app/actions';
+import { beginKanaMix, beginSession, setPath, writtenGroups } from '../app/actions';
 import { setLocation } from '../app/router';
 import type { Screen, ScreenContext, ScreenResult } from '../app/screen';
 import { type Child, fill, h, ja } from '../core/dom';
@@ -71,7 +71,24 @@ function groupProgress(set: StudySet): Progress {
   return done?.w || done?.q || S.session?.id === set.id ? 'started' : 'none';
 }
 
+/** A mixed review of the rows already written, offered once there is at least one. */
+function mixPanel(script: Script): Child {
+  const groups = writtenGroups(script);
+  if (!groups.length) return null;
+  return section(
+    'Mixed review',
+    note(
+      `Kana from the ${groups.length === 1 ? 'group' : `${groups.length} groups`} you have written, mixed together and written from memory. The ones you missed come first.`,
+    ),
+    button('Start a mixed review', { variant: 'primary', block: true, onclick: () => beginKanaMix(script) }),
+  );
+}
+
 function scriptPanel(script: Script): Child[] {
+  return [mixPanel(script), ...scriptSections(script)];
+}
+
+function scriptSections(script: Script): Child[] {
   return KANA_SECTIONS[script].map((group) =>
     section(
       [group.title, ' ', ja(group.jp, 'span', { class: 'jp' })],
