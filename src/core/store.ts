@@ -117,6 +117,7 @@ function repairConfig(x: unknown): Config {
   if (cfg.fs !== undefined) cfg.fs = Math.min(3, Math.max(-1, Math.round(num(cfg.fs))));
   if (cfg.haptics !== undefined && typeof cfg.haptics !== 'boolean') delete cfg.haptics;
   if (cfg.supporter !== undefined && typeof cfg.supporter !== 'boolean') delete cfg.supporter;
+  if (cfg.goal !== undefined && ![10, 20, 30, 50].includes(cfg.goal)) delete cfg.goal;
   return cfg;
 }
 

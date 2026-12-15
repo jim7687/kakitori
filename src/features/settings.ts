@@ -21,6 +21,7 @@ import { type IconName, icon } from '../core/icons';
 import { canVibrate, isIOS, isStandalone } from '../core/platform';
 import { clearStoredData, recovered, recoveredData, S, save } from '../core/store';
 import dictInfo from '../data/dict-info.json';
+import { dailyGoal, GOALS } from '../domain/streak';
 import {
   button,
   checkbox,
@@ -319,6 +320,21 @@ export function settingsScreen(): Screen {
               }),
             )
           : null,
+      ),
+      section(
+        'Daily goal',
+        segmented(
+          'Items a day',
+          GOALS.map((goal) => [goal, String(goal)] as const),
+          dailyGoal(S.cfg),
+          (goal) => {
+            S.cfg.goal = goal;
+            save();
+          },
+        ),
+        note(
+          'How many characters and answers fill the ring on Home each day. Choose what fits your day; any day with practice counts.',
+        ),
       ),
       sync.el ?? '',
       section(
