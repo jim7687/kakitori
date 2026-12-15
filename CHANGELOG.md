@@ -4,7 +4,7 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
-## Unreleased
+## 2.3.0
 
 - Starting another session while one with written items is open asks first (Continue that session / Discard it
   and start this); before, the open session and everything written in it were silently replaced. Discard on a
