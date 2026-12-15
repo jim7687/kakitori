@@ -67,3 +67,26 @@ export function studyFocus(
   take(ahead, 'ahead', limit);
   return out;
 }
+
+/**
+ * A mixed kana review: up to `size` kana from the groups already written, the ones with mistakes not yet made
+ * good first (most mistakes first), then the rest in random order. Mixing rows is what catches look-alikes
+ * (ぬ/め, シ/ツ) that a row on its own never puts side by side.
+ */
+export function kanaMix(
+  stats: AppState['stats'],
+  groups: readonly StudySet[],
+  isWord: (c: string) => boolean,
+  rng: () => number,
+  size = 15,
+): string[] {
+  const pool = [...new Set(groups.flatMap((set) => set.kanji))].filter((c) => !isWord(c));
+  const inPool = new Set(pool);
+  const weak = missed(stats).filter((c) => inPool.has(c));
+  const rest = pool.filter((c) => !weak.includes(c));
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  }
+  return [...weak, ...rest].slice(0, size);
+}

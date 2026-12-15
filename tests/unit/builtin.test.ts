@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Level, Script, StudySet } from '../../src/core/types';
 import { JLPT, JLPT_SETS, LEVEL_OF, LEVELS } from '../../src/data/jlpt';
 import { KANA, KANA_LIST, KANA_SECTIONS, KANA_SETS } from '../../src/data/kana';
+import { nextGroup, nextLabel } from '../../src/data/sets';
 import { fixture } from './helpers/data';
 
 interface Plain {
@@ -54,5 +55,23 @@ describe('built-in groups match Kakitori 1.8.3', () => {
       expect(set.ro).toBe(true);
       expect(set.kanji.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the next group', () => {
+  test('goes through a level, then on to the first group of the next level; N1 ends', () => {
+    const n5 = JLPT.N5;
+    expect(nextGroup(n5[0])?.id).toBe(n5[1]?.id);
+    const last = n5.at(-1);
+    expect(nextGroup(last)?.id).toBe(JLPT.N4[0]?.id);
+    expect(nextLabel(last as StudySet, JLPT.N4[0] as StudySet)).toMatch(/^On to JLPT N4/);
+    expect(nextGroup(JLPT.N1.at(-1))).toBeUndefined();
+  });
+
+  test('after the last hiragana group comes the first katakana group; katakana ends', () => {
+    const last = KANA_LIST.h.at(-1);
+    expect(nextGroup(last)?.id).toBe(KANA_LIST.k[0]?.id);
+    expect(nextLabel(last as StudySet, KANA_LIST.k[0] as StudySet)).toMatch(/^On to katakana/);
+    expect(nextGroup(KANA_LIST.k.at(-1))).toBeUndefined();
   });
 });

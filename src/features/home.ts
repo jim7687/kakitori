@@ -3,14 +3,14 @@ import { beginReview, setPath } from '../app/actions';
 import { go } from '../app/router';
 import type { Screen } from '../app/screen';
 import { supportNote } from '../app/shell';
-import { h, ja, plural, svg } from '../core/dom';
+import { h, ja, mixed, plural, svg } from '../core/dom';
 import { icon } from '../core/icons';
 import { S } from '../core/store';
 import { dateKey, dayNumber } from '../core/time';
 import { isKanji } from '../data/kanji';
 import { findSet, lastSet, REVIEW_ID } from '../data/sets';
-import { reviewSummary } from '../domain/srs';
-import { currentStreak, DAILY_GOAL, daily, streakDoneToday } from '../domain/streak';
+import { nextReview, reviewSummary } from '../domain/srs';
+import { currentStreak, daily, dailyGoal, streakDoneToday } from '../domain/streak';
 import { button, linkButton, note, progressBar, row, rows, storageWarning, textLink, tile } from '../ui/kit';
 import { installCard } from './install';
 import { newSetForm, sampleSetButton, setRow } from './sets-common';
@@ -43,7 +43,7 @@ function nextBlock(): HTMLElement {
         h(
           'div',
           { class: 'next-text' },
-          h('b', {}, set.jlpt ? `JLPT ${set.name}` : set.name),
+          h('b', {}, mixed(set.jlpt ? `JLPT ${set.name}` : set.name)),
           h(
             'small',
             {},
@@ -80,12 +80,7 @@ function nextBlock(): HTMLElement {
         : h(
             'div',
             { class: 'next-line' },
-            h(
-              'p',
-              {},
-              h('b', {}, 'Review'),
-              ' Nothing is due right now. Kanji you have studied return here when it is time.',
-            ),
+            h('p', {}, h('b', {}, 'Review'), ` Nothing is due right now. ${upcoming()}`),
           ),
     );
   }
@@ -117,13 +112,49 @@ function nextBlock(): HTMLElement {
   return h('section', { class: 'sec' }, h('h2', {}, heading), h('div', { class: 'card next' }, entries));
 }
 
+/** Nothing studied yet on this device: no set, no session, nothing opened, nothing scheduled. */
+const firstVisit = (): boolean =>
+  !S.sets.length && !S.session && !S.last && !Object.keys(S.srs).length && !Object.keys(S.stats).length;
+
+/** For a first visit: the way through, in four short steps. It goes once something has been studied. */
+function howItWorks(): HTMLElement {
+  const step = (title: string, text: string): HTMLElement => h('li', {}, h('b', {}, title), ' ', text);
+  return h(
+    'section',
+    { class: 'sec' },
+    h('h2', {}, 'How Kakitori works'),
+    h(
+      'ol',
+      { class: 'how' },
+      step('Trace.', 'Write each character over a faint template, stroke by stroke, in the right order.'),
+      step('Write it from memory.', 'The board is empty this time; Reveal shows the strokes if you are stuck.'),
+      step('Take the quiz.', 'Readings and meanings, four choices each.'),
+      step(
+        'Review.',
+        'What you wrote from memory comes back on Home when it is time, a day later, then a few days, then weeks.',
+      ),
+    ),
+    note(
+      'Everything stays on this device; there is no account to make. You can save a backup or sync with Google Drive in Settings.',
+    ),
+  );
+}
+
+/** When the next review comes, in a few words. */
+function upcoming(): string {
+  const next = nextReview(S.srs, dayNumber(), isKanji);
+  if (!next) return 'Kanji you have written from memory return here when it is time.';
+  const when = next.inDays === 1 ? 'tomorrow' : `in ${next.inDays} days`;
+  return `Next: ${plural(next.count, 'kanji', 'kanji')} ${when}.`;
+}
+
 function ring(done: number): HTMLElement {
   const r = 52;
   const c = 2 * Math.PI * r;
-  const part = Math.min(1, done / DAILY_GOAL);
+  const part = Math.min(1, done / dailyGoal(S.cfg));
   return h(
     'div',
-    { class: 'ring', role: 'img', 'aria-label': `${done} of ${DAILY_GOAL} completed today` },
+    { class: 'ring', role: 'img', 'aria-label': `${done} of ${dailyGoal(S.cfg)} completed today` },
     svg(
       'svg',
       { viewBox: '0 0 120 120' },
@@ -140,7 +171,7 @@ function ring(done: number): HTMLElement {
           })
         : null,
     ),
-    h('span', { class: 'ring-label', 'aria-hidden': 'true' }, `${done} / ${DAILY_GOAL}`),
+    h('span', { class: 'ring-label', 'aria-hidden': 'true' }, `${done} / ${dailyGoal(S.cfg)}`),
   );
 }
 
@@ -200,7 +231,7 @@ function todayBlock(now: Date): HTMLElement {
           ).map(([label, n]) => h('div', {}, h('dt', {}, label), h('dd', {}, String(n)))),
         ),
       ),
-      note(`Items completed today. The daily goal is ${DAILY_GOAL}.`),
+      note(`Items completed today. The daily goal is ${dailyGoal(S.cfg)}.`),
     ),
     h(
       'div',
@@ -265,9 +296,11 @@ export function homeScreen(): Screen {
         ),
       ),
       storageWarning() ?? '',
+      // What to do next comes first; offers about the app itself come after it.
+      nextBlock(),
+      firstVisit() ? howItWorks() : '',
       reconnect.el,
       installing.el,
-      nextBlock(),
       todayBlock(now),
       setsBlock(),
       h(

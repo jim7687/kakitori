@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_CONFIG } from '../../src/core/store';
 import type { AppState, StudySet } from '../../src/core/types';
-import { studyFocus } from '../../src/domain/focus';
+import { kanaMix, studyFocus } from '../../src/domain/focus';
 
 const TODAY = 20_000;
 const isKanji = (c: string): boolean => /^[一-鿿]$/.test(c);
@@ -105,5 +105,25 @@ describe('what someone is studying', () => {
 
   test('kana are left out: the dictionary suggests kanji', () => {
     expect(studyFocus(state({}), TODAY, isKanji, set('あいう'))).toEqual([]);
+  });
+});
+
+describe('mixed kana review', () => {
+  const groups = [
+    { id: 'g1', name: 'A', kanji: ['あ', 'い', 'う', 'あい'] },
+    { id: 'g2', name: 'K', kanji: ['か', 'き', 'く'] },
+  ] as StudySet[];
+  const isWord = (c: string) => c.length > 1;
+
+  test('missed kana first, then the rest; words left out; no repeats; at most `size`', () => {
+    const stats = {
+      g2: { sessions: 1, attempts: 3, fails: 2, time: 0, k: { き: [2, 2, 0], く: [1, 0, 1] } },
+      g1: { sessions: 1, attempts: 2, fails: 1, time: 0, k: { う: [2, 1, 0] } },
+    } as unknown as AppState['stats'];
+    const mix = kanaMix(stats, groups, isWord, () => 0.5);
+    expect(mix.slice(0, 2)).toEqual(['き', 'う']);
+    expect([...mix].sort()).toEqual(['あ', 'い', 'う', 'か', 'き', 'く'].sort());
+    expect(kanaMix(stats, groups, isWord, () => 0.5, 3)).toHaveLength(3);
+    expect(kanaMix(stats, [], isWord, Math.random)).toEqual([]);
   });
 });

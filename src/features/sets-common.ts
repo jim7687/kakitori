@@ -1,6 +1,6 @@
 // Parts shared by the screens that list or create the user's sets.
 import { setPath } from '../app/actions';
-import { h } from '../core/dom';
+import { h, mixed } from '../core/dom';
 import { S } from '../core/store';
 import type { StoredSet, StudySet } from '../core/types';
 import { extractKanji } from '../data/kanji';
@@ -13,7 +13,7 @@ export function setRow(set: StudySet, path = setPath(set)): HTMLElement {
   return row({
     path,
     lead: tile(set.kanji[0] ?? '書'),
-    title: set.name,
+    title: mixed(set.name),
     sub: `${set.kanji.length} kanji${open ? ' · in progress' : ''}`,
   });
 }

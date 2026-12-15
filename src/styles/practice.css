@@ -260,6 +260,12 @@
   stroke: var(--bad);
   animation: ink-out 0.7s ease-in forwards;
 }
+@media (prefers-reduced-motion: reduce) {
+  /* Without the fade the wrong stroke still shows, until the board takes it away. */
+  .b-live .ink-bad {
+    animation: none !important;
+  }
+}
 .b-anim {
   pointer-events: none;
 }

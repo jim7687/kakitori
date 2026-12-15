@@ -99,7 +99,7 @@ test('mistakes: the message, undo, the hint after three misses, mark correct, an
   await expect(page.locator('.board .b-anim path')).toHaveCount(1);
 
   // "Mark correct" accepts the stroke as written and forgives the misses on it.
-  await page.getByRole('button', { name: 'Mark correct' }).click();
+  await page.getByRole('button', { name: 'Accept my stroke' }).click();
   await expect(inked(page)).toHaveCount(1);
   await expect(message(page)).toHaveText('Stroke 2 of 2');
   // A miss on the last stroke stays: the character is finished with a mistake.
@@ -182,7 +182,9 @@ test('a session survives a reload and closing; it is resumed from Home or discar
 
   await page.goBack();
   await visit(page, '/kana/kana-h-0');
+  // Discarding throws away what was written, so it takes a second tap.
   await page.getByRole('button', { name: 'Discard' }).click();
+  await page.getByRole('button', { name: 'Tap again to discard' }).click();
   await expect(page.getByText('Session in progress')).toHaveCount(0);
   expect((await storedState(page)).session).toBeNull();
 });
@@ -279,7 +281,9 @@ test('a kana quiz: a wrong answer comes back at the end, the keys 1 to 4 answer'
   const offered = await page.locator('.choice .choice-text').allTextContents();
   const wrong = offered.find((label) => label !== sound[first]);
   await choice(wrong ?? '').click();
-  await expect(page.locator('.q-msg')).toHaveText('Not quite. This one comes back at the end.');
+  await expect(page.locator('.q-msg')).toHaveText(
+    `Not quite: the answer is ${sound[first]}. This one comes back at the end.`,
+  );
   await expect(choice(sound[first] ?? '')).toHaveAttribute('data-state', 'ok');
   await page.getByRole('button', { name: 'Next' }).click();
 

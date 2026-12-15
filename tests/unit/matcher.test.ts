@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { judge, type Point, type RefStroke, resample, strokeFoldsBack, strokeMatches } from '../../src/domain/matcher';
+import {
+  judge,
+  missHint,
+  type Point,
+  type RefStroke,
+  resample,
+  strokeFoldsBack,
+  strokeMatches,
+} from '../../src/domain/matcher';
 import { fixture } from './helpers/data';
 
 interface Case {
@@ -27,7 +35,10 @@ describe('stroke matching is identical to Kakitori 1.8.3', () => {
         const old = c.verdict[n]!;
         const label = `${c.ch} stroke ${c.i + 1} ${c.name} at ${k}`;
         expect(mine.ok, label).toBe(!!old.ok);
-        if (!mine.ok) expect(mine.message, label).toBe(old.msg);
+        // A stroke that matches nothing now gets a hint instead of 1.8.3's one message (README).
+        if (!mine.ok && mine.reason === 'none')
+          expect(mine.message, label).toBe(missHint(u, legacy.refs[c.ch]![c.i]!, k));
+        else if (!mine.ok) expect(mine.message, label).toBe(old.msg);
         else accepted++;
       });
     }

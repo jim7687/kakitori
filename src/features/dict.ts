@@ -6,7 +6,7 @@ import type { Screen, ScreenContext, ScreenResult } from '../app/screen';
 import { toast } from '../app/toast';
 import { type Child, dotted, fill, h, ja, mixed, plural } from '../core/dom';
 import { icon } from '../core/icons';
-import { S, save } from '../core/store';
+import { cleanNote, NOTE_MAX, S, save } from '../core/store';
 import { dayNumber } from '../core/time';
 import {
   searchWords,
@@ -422,6 +422,17 @@ export function wordScreen(ctx: ScreenContext): ScreenResult {
         canSpeak() ? button('Listen', { icon: 'volume', onclick: () => speak(reading) }) : null,
       ),
       also.length ? note('Also written or read: ', formList(also)) : '',
+      chars.length
+        ? h(
+            'div',
+            { class: 'btns' },
+            button(chars.length > 1 ? 'Write its kanji' : `Write ${chars[0]}`, {
+              variant: 'primary',
+              icon: 'pen',
+              onclick: () => beginLookup(chars),
+            }),
+          )
+        : '',
       section(
         'Meanings',
         h(
@@ -504,19 +515,25 @@ export function kanjiPageScreen(ctx: ScreenContext): ScreenResult {
     });
   };
 
+  const card = kanjiCard(c);
+  const actions = h(
+    'div',
+    { class: 'btns' },
+    button('Write it', { variant: 'primary', icon: 'pen', onclick: () => beginLookup(c) }),
+    linkButton(['Words with ', ja(c)], `/dict?${new URLSearchParams({ q: c, t: 'words' })}`),
+    S.sets.length ? button('Add to set', { icon: 'plus', onclick: addToSet }) : null,
+  );
+  // On a phone the card is longer than the screen: its actions go right under its head.
+  const head = card.querySelector('.kcard-head');
+  if (head) head.after(actions);
   return {
     el: h(
       'div',
       { class: 'kpage' },
-      kanjiCard(c),
+      card,
+      head ? '' : actions,
       section('Your progress', note(progress)),
-      h(
-        'div',
-        { class: 'btns' },
-        button('Write it', { variant: 'primary', icon: 'pen', onclick: () => beginLookup(c) }),
-        linkButton(['Words with ', ja(c)], `/dict?${new URLSearchParams({ q: c, t: 'words' })}`),
-        S.sets.length ? button('Add to set', { icon: 'plus', onclick: addToSet }) : null,
-      ),
+      section('Your note', noteEditor(c)),
       S.sets.length
         ? ''
         : note(textLink('Create a set', '/kanji?tab=mine'), ' in Your sets to collect kanji like this one.'),
@@ -526,4 +543,42 @@ export function kanjiPageScreen(ctx: ScreenContext): ScreenResult {
     tab: 'dict',
     up: '/dict?t=kanji',
   };
+}
+
+/**
+ * The learner's own note on a kanji: a story or a hint that helps them remember it. Kept as they type, and
+ * shown again in the Info sheet while writing the kanji (once it is not hidden) and on the Learn page.
+ */
+function noteEditor(c: string): HTMLElement {
+  const field = h('textarea', {
+    class: 'input',
+    rows: 3,
+    maxlength: NOTE_MAX,
+    'aria-label': `Your note on ${c}`,
+    placeholder: 'A story or a hint that helps you remember it, like “a person resting against a tree”.',
+  });
+  field.value = S.notes?.[c] ?? '';
+  let timer = 0;
+  const keep = (): void => {
+    window.clearTimeout(timer);
+    const text = cleanNote(field.value, c);
+    if (text === (S.notes?.[c] ?? undefined)) return;
+    const notes = { ...S.notes };
+    if (text) notes[c] = text;
+    else delete notes[c];
+    if (Object.keys(notes).length) S.notes = notes;
+    else delete S.notes;
+    save();
+  };
+  field.addEventListener('input', () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(keep, 600);
+  });
+  field.addEventListener('blur', keep);
+  return h(
+    'div',
+    { class: 'stackv' },
+    field,
+    note('Only you see it. It is kept with your progress, in backups and in sync.'),
+  );
 }

@@ -5,7 +5,14 @@ import { buzz } from '../../core/platform';
 import { S } from '../../core/store';
 import { KANA } from '../../data/kana';
 import { kanji, kunSummary, onReadings } from '../../data/kanji';
-import { type KanaQuestion, type KanjiQuestion, kanaQuestion, kanjiQuestion, quizReading } from '../../domain/quiz';
+import {
+  type KanaQuestion,
+  type KanjiQuestion,
+  kanaQuestion,
+  kanjiQuestion,
+  quizReading,
+  wordQuestion,
+} from '../../domain/quiz';
 import { button } from '../../ui/kit';
 import type { PracticeHost, PracticeView } from './types';
 
@@ -15,6 +22,7 @@ type Question = KanjiQuestion | KanaQuestion;
 function asked(q: Question): Child {
   if (q.kind === 'kanji') {
     const k = kanji(q.item);
+    if (q.word) return [ja(q.word[0], 'p', { class: 'q-big q-big-word' }), h('p', { class: 'q-sub' }, q.word[2])];
     return q.type === 'kanji'
       ? [
           h('p', { class: 'q-big q-big-text' }, k?.meanings.slice(0, 3).join(', ') ?? ''),
@@ -32,7 +40,7 @@ function asked(q: Question): Child {
 function explained(q: Question): Child {
   if (q.kind === 'kanji') {
     const k = kanji(q.item);
-    const word = k?.words[0];
+    const word = q.word ?? k?.words[0];
     return [
       ja(q.item, 'p', { class: 'q-big' }),
       h('p', { class: 'q-meaning' }, k?.meanings.join(', ') ?? ''),
@@ -59,7 +67,10 @@ function explained(q: Question): Child {
 
 export function quizView(host: PracticeHost, item: string): PracticeView {
   const { rt, set } = host;
-  const q: Question = KANA.has(item) ? kanaQuestion(item, rt.pool, set.kana, S.cfg.kdir) : kanjiQuestion(item, rt.pool);
+  // About one kanji question in four asks how a word with it is read, when it has such a word.
+  const q: Question = KANA.has(item)
+    ? kanaQuestion(item, rt.pool, set.kana, S.cfg.kdir)
+    : ((Math.random() < 0.25 ? wordQuestion(item, rt.pool) : null) ?? kanjiQuestion(item, rt.pool));
   // The choices are Japanese when the answer is a kanji or a kana.
   const japanese = q.kind === 'kanji' ? q.type !== 'meaning' : q.dir === 'r2k';
   const glyphs = q.kind === 'kanji' ? q.type === 'kanji' : q.dir === 'r2k';
@@ -104,14 +115,24 @@ export function quizView(host: PracticeHost, item: string): PracticeView {
       if (right) b.dataset.state = 'ok';
       else if (i === index) b.dataset.state = 'bad';
       b.querySelector('.choice-mark')?.replaceChildren(right ? icon('check', 18) : i === index ? icon('x', 18) : '');
+      // The marks are pictures: say in words which one was right and which was picked.
+      if (right || i === index)
+        b.append(h('span', { class: 'sr-only' }, right ? ' (correct answer)' : ' (your answer)'));
       b.disabled = true;
     });
     if (wrong) buzz();
     fill(card, explained(q));
     card.classList.add('q-card-answer');
-    message.textContent = wrong
-      ? `Not quite. This ${q.kind === 'kanji' ? 'kanji' : 'one'} comes back at the end.`
-      : 'Correct.';
+    fill(
+      message,
+      wrong
+        ? [
+            'Not quite: the answer is ',
+            japanese ? ja(q.answer, 'span') : q.answer,
+            `. This ${q.kind === 'kanji' ? 'kanji' : 'one'} comes back at the end.`,
+          ]
+        : 'Correct.',
+    );
     message.dataset.tone = wrong ? 'bad' : 'ok';
     next.hidden = false;
     next.focus({ preventScroll: true });

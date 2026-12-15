@@ -1,7 +1,7 @@
 // The small set of parts every screen is built from.
-import { type Attrs, type Child, fill, h, ja } from '../core/dom';
+import { type Attrs, type Child, fill, h, ja, mixed } from '../core/dom';
 import { type IconName, icon } from '../core/icons';
-import { blocked } from '../core/store';
+import { blocked, full } from '../core/store';
 
 export type Variant = 'default' | 'primary' | 'ghost' | 'danger';
 
@@ -35,7 +35,7 @@ export function button(text: Child, o: ButtonOptions = {}): HTMLButtonElement {
     'button',
     { type: 'button', class: buttonClass(o), 'aria-label': o.label, onclick: o.onclick, ...o.attrs },
     o.icon ? icon(o.icon, 18) : null,
-    text,
+    typeof text === 'string' ? mixed(text) : text,
     o.iconEnd ? icon(o.iconEnd, 18) : null,
   );
 }
@@ -46,7 +46,7 @@ export function linkButton(text: Child, path: string, o: ButtonOptions = {}): HT
     'a',
     { class: buttonClass(o), href: `#${path}`, 'aria-label': o.label, ...o.attrs },
     o.icon ? icon(o.icon, 18) : null,
-    text,
+    typeof text === 'string' ? mixed(text) : text,
     o.iconEnd ? icon(o.iconEnd, 18) : null,
   );
 }
@@ -163,6 +163,17 @@ export const seal = (): HTMLElement => ja('済', 'span', { class: 'seal', role: 
 /** Shown wherever progress is at stake when the browser will not store anything. */
 export function storageWarning(): HTMLElement | null {
   if (!blocked) return null;
+  if (full)
+    return h(
+      'p',
+      { class: 'note warn', role: 'alert' },
+      icon('alert', 18),
+      h(
+        'span',
+        {},
+        'This device’s storage is full, so your latest progress could not be saved. Free up some space, or save a backup file in Settings → Your data.',
+      ),
+    );
   return h(
     'p',
     { class: 'note warn', role: 'alert' },
@@ -483,7 +494,22 @@ export function readingList(all: string[]): HTMLElement {
 
 // --- speech
 
-export const canSpeak = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window;
+const japaneseVoice = (): SpeechSynthesisVoice | undefined =>
+  speechSynthesis.getVoices().find((voice) => /^ja([-_]|$)/i.test(voice.lang));
+
+/**
+ * True when Japanese can be read aloud. A device that lists its voices and has no Japanese one would read the
+ * kana with an English voice, or not at all, so it gets no speak buttons. Some browsers list their voices only a
+ * moment after the first ask; until then the buttons are offered.
+ */
+export function canSpeak(): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  try {
+    return speechSynthesis.getVoices().length === 0 || japaneseVoice() !== undefined;
+  } catch {
+    return false;
+  }
+}
 
 export function speak(text: string): void {
   if (!canSpeak()) return;
@@ -491,6 +517,8 @@ export function speak(text: string): void {
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'ja-JP';
+    const voice = japaneseVoice();
+    if (voice) utterance.voice = voice;
     utterance.rate = 0.85;
     speechSynthesis.speak(utterance);
   } catch {

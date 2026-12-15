@@ -1,5 +1,5 @@
 // The summary after a session: the seal, the numbers, what was hardest, and where to go next.
-import { beginSession, sessionHome, setPath, summary } from '../../app/actions';
+import { beginKanaMix, beginReview, beginSession, dueCount, sessionHome, setPath, summary } from '../../app/actions';
 import { backTo } from '../../app/router';
 import type { ScreenResult } from '../../app/screen';
 import { supportNote } from '../../app/shell';
@@ -8,8 +8,9 @@ import { toast } from '../../app/toast';
 import { h, ja, plural } from '../../core/dom';
 import { formatDuration } from '../../core/time';
 import type { StudySet } from '../../core/types';
-import { findSet, itemLabel, LOOKUP_ID, nextGroup, REVIEW_ID } from '../../data/sets';
-import { button, note, seal, section, stat, tile } from '../../ui/kit';
+import { findSet, itemLabel, KANA_MIX_ID, LOOKUP_ID, nextGroup, nextLabel, REVIEW_ID } from '../../data/sets';
+import { REVIEW_SIZE } from '../../domain/srs';
+import { button, note, seal, section, stat, storageWarning, tile } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 
 /** The occasional note that the app lives on support. It opens by itself, so it has no history entry. */
@@ -65,6 +66,11 @@ export function doneScreen(): ScreenResult {
   const set = findSet(result.setId);
   const next = nextGroup(set);
   const quiz = result.kind === 'quiz';
+  const mix = result.setId === KANA_MIX_ID;
+  // A real set: the user's own, a JLPT group or a kana group (not Review, a lookup or a kana mix).
+  const study = !!set && !quiz && (!set.ro || !!set.jlpt || !!set.kana);
+  const fromMemory = study && result.mode === 'trace';
+  const quizNext = study && result.mode === 'recall';
   const home = sessionHome({ id: result.setId, kind: result.kind, queue: set?.kanji ?? [] });
   let timer = 0;
 
@@ -82,17 +88,22 @@ export function doneScreen(): ScreenResult {
     backLabel = 'Back to Home';
     leave = () => backTo('/');
   } else if (result.setId === LOOKUP_ID) {
-    backLabel = `Back to ${set?.kanji[0] ?? 'the kanji'}`;
+    backLabel = (set?.kanji.length ?? 0) > 1 ? 'Back to the kanji' : `Back to ${set?.kanji[0] ?? 'the kanji'}`;
     leave = () => backTo(home);
   } else if (set?.jlpt) {
     const level = set.jlpt;
     backLabel = `Back to ${level}`;
     leave = () => backTo(`/kanji/level/${level}`);
   } else if (set?.kana) backLabel = 'Back to group';
+  else if (mix) {
+    backLabel = 'Back to Kana';
+    leave = () => backTo(home);
+  }
 
   const el = h(
     'div',
     { class: 'done' },
+    storageWarning() ?? '',
     h(
       'header',
       { class: 'done-head' },
@@ -142,23 +153,58 @@ export function doneScreen(): ScreenResult {
     h(
       'div',
       { class: 'btns btns-stack' },
-      next
-        ? button(`Next group (${next.name})`, {
+      // The way through a set: trace it, then write it from memory, then the quiz, then the next group.
+      fromMemory
+        ? button('Now write them from memory', {
             variant: 'primary',
             big: true,
+            block: true,
+            iconEnd: 'right',
+            onclick: () => beginSession(set!, 'study', true, 'recall'),
+          })
+        : null,
+      quizNext
+        ? button('Take the quiz', {
+            variant: next ? 'default' : 'primary',
+            big: !next,
+            block: true,
+            onclick: () => beginSession(set!, 'quiz', true),
+          })
+        : null,
+      next
+        ? button(nextLabel(set as StudySet, next), {
+            variant: fromMemory ? 'default' : 'primary',
+            big: !fromMemory,
             block: true,
             iconEnd: 'right',
             onclick: again(next),
           })
         : null,
-      set
-        ? button(next ? 'Repeat group' : 'Study again', {
-            variant: next ? 'default' : 'primary',
-            big: !next,
+      // After a review, the next kanji that are due, not the same ones again.
+      mix
+        ? button('Mix again', {
+            variant: 'primary',
+            big: true,
             block: true,
-            onclick: again(set),
+            onclick: () => beginKanaMix(/[ァ-ヺ]/.test(set?.kanji[0] ?? '') ? 'k' : 'h', true),
           })
-        : null,
+        : result.setId === REVIEW_ID
+          ? dueCount()
+            ? button(`Review ${Math.min(dueCount(), REVIEW_SIZE)} more`, {
+                variant: 'primary',
+                big: true,
+                block: true,
+                onclick: () => beginReview(true),
+              })
+            : note('All caught up: nothing else is due today.')
+          : set
+            ? button(next ? 'Repeat group' : 'Study again', {
+                variant: next || fromMemory || quizNext ? 'default' : 'primary',
+                big: !next && !fromMemory && !quizNext,
+                block: true,
+                onclick: again(set),
+              })
+            : null,
       button(backLabel, { block: true, onclick: leave }),
     ),
     result.support ? h('footer', { class: 'foot' }, supportNote()) : null,
@@ -168,7 +214,8 @@ export function doneScreen(): ScreenResult {
     el,
     title: 'Session complete',
     jp: 'お疲れさま',
-    tab: result.setId === REVIEW_ID ? 'home' : result.setId === LOOKUP_ID ? 'dict' : set?.kana ? 'kana' : 'kanji',
+    tab:
+      result.setId === REVIEW_ID ? 'home' : result.setId === LOOKUP_ID ? 'dict' : set?.kana || mix ? 'kana' : 'kanji',
     up: home,
     shown() {
       if (!result.support) return;

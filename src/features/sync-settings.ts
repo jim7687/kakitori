@@ -98,10 +98,12 @@ async function attempt(message: HTMLElement, action: () => Promise<void>): Promi
   message.textContent = '';
   try {
     await action();
-  } catch {
-    message.textContent = navigator.onLine
-      ? 'Signing in did not finish. If a window was blocked, allow pop-ups for Kakitori and try again.'
-      : 'You are offline. Try again when you are connected.';
+  } catch (error) {
+    message.textContent = !navigator.onLine
+      ? 'You are offline. Try again when you are connected.'
+      : error instanceof Error && error.message === 'scope'
+        ? 'Google did not let Kakitori into your Drive, so there is nowhere to keep your progress. Sign in again and leave the box for Google Drive ticked.'
+        : 'Signing in did not finish. If a window was blocked, allow pop-ups for Kakitori and try again.';
   }
 }
 
@@ -109,9 +111,22 @@ export function syncSection(): { el: HTMLElement | null; stop: () => void } {
   if (!syncOffered()) return { el: null, stop: () => {} };
   const body = h('div', { class: 'stackv' });
   const message = status();
+  // Rebuilt only when the state or the account changes; the clock only moves the status line on.
+  let shown = '';
+  let line: HTMLElement | null = null;
+  const lineText = (state: ReturnType<typeof syncStatus>): string =>
+    state === 'off' ? ago(lastSynced()) : STATUS[state](lastSynced());
   const paint = (): void => {
     const state = syncStatus();
     const account = syncAccount();
+    const key = `${state}|${account}`;
+    if (key === shown && line) {
+      const text = lineText(state);
+      if (line.textContent !== text) line.textContent = text;
+      return;
+    }
+    shown = key;
+    line = null;
     if (state === 'off' && !account) {
       fill(
         body,
@@ -120,7 +135,7 @@ export function syncSection(): { el: HTMLElement | null; stop: () => void } {
         ),
         note(
           'Your data is kept in a hidden folder of your own Google Drive that only Kakitori can open. Kakitori has no server and never sees it. ',
-          h('a', { href: 'privacy.html' }, 'Privacy'),
+          h('a', { href: 'privacy.html', class: 'link' }, 'Privacy'),
         ),
         h('div', { class: 'btns' }, signInButton('Sign in with Google', message)),
         message,
@@ -137,7 +152,7 @@ export function syncSection(): { el: HTMLElement | null; stop: () => void } {
           'span',
           { class: 'row-main' },
           h('b', {}, account ? `Signed in as ${account}` : 'Signed in with Google'),
-          h('small', { role: 'status' }, state === 'off' ? ago(lastSynced()) : STATUS[state](lastSynced())),
+          (line = h('small', { role: 'status' }, lineText(state))),
         ),
       ),
       h(
