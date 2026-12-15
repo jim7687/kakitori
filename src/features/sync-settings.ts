@@ -176,7 +176,9 @@ export function reconnectNote(): { el: HTMLElement; stop: () => void } {
   const el = h('div');
   const message = status();
   const paint = (): void => {
-    if (syncStatus() !== 'reconnect') {
+    // Google's pass lasts an hour, so needing a tap is normal: Home only mentions it once this device has gone
+    // half a day without syncing. Settings always offers it.
+    if (syncStatus() !== 'reconnect' || Date.now() - (lastSynced() ?? 0) < 12 * 3_600_000) {
       fill(el);
       return;
     }
@@ -184,13 +186,13 @@ export function reconnectNote(): { el: HTMLElement; stop: () => void } {
       el,
       h(
         'div',
-        { class: 'note notice', role: 'status' },
+        { class: 'note notice' },
         icon('refresh', 18),
         h(
           'div',
           { class: 'stackv' },
-          h('span', {}, 'Sync with Google Drive is paused. Your progress here is safe.'),
-          h('div', { class: 'btns' }, signInButton('Reconnect', message)),
+          h('span', {}, 'Not synced with Google Drive for a while. Your progress here is safe.'),
+          h('div', { class: 'btns' }, signInButton('Sync now', message)),
           message,
         ),
       ),

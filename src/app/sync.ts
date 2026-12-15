@@ -20,7 +20,7 @@ import {
 } from '../core/gdrive';
 import { onSave, repairAndSave, S } from '../core/store';
 import { restoreGeneratedSets } from '../data/sets';
-import { applySyncData, mergeSync, readSyncFile, type SyncData, syncData, syncFile } from '../domain/sync';
+import { applySyncData, canonical, mergeSync, readSyncFile, type SyncData, syncData, syncFile } from '../domain/sync';
 import { refresh } from './router';
 import { applyTheme } from './theme';
 
@@ -84,7 +84,7 @@ function setStatus(next: SyncStatus): void {
   for (const listener of listeners) listener();
 }
 
-const sameData = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+const sameData = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
 const sessionOnScreen = (): boolean => document.documentElement.dataset.mode === 'focus';
 
 function schedule(delay: number): void {
@@ -103,16 +103,28 @@ async function run(): Promise<void> {
   try {
     let fileId = meta.fileId ?? (await findFile());
     let remote = null;
+    let raw = fileId ? await readFile(fileId) : undefined;
+    // The file was deleted: another device may already have made a new one, so look before making one.
+    if (fileId && raw === undefined) {
+      fileId = await findFile();
+      raw = fileId ? await readFile(fileId) : undefined;
+    }
     if (fileId) {
-      const raw = await readFile(fileId);
       if (raw === undefined) fileId = null;
-      else remote = readSyncFile(raw);
+      else {
+        remote = readSyncFile(raw);
+        // A file this version cannot read (a newer format, or damaged) is never overwritten.
+        if (!remote) return setStatus('error');
+      }
     }
     // From here to the write of the state nothing waits, so no save can slip in between.
     if (sessionOnScreen()) {
       setStatus('synced');
       return schedule(10_000);
     }
+    // Signed out, or progress reset (perhaps in another tab), while Drive was being read: stop before anything
+    // is applied or written, so a reset can never empty the copy in Drive.
+    if (!readMeta()) return setStatus('off');
     const local = syncData(S);
     const merged = remote ? mergeSync(meta.base ?? null, local, remote.data) : local;
     if (!sameData(merged, local)) {
@@ -128,6 +140,9 @@ async function run(): Promise<void> {
       refresh();
     }
     const data = syncData(S);
+    // This device now holds everything in the Drive copy, so that copy is a safe base even if the write below
+    // fails or the page is closed: the next run cannot count the other device's practice twice.
+    if (remote) writeMeta({ ...meta, fileId, base: remote.data });
     if (!remote || !sameData(remote.data, data)) fileId = await writeFile(fileId, syncFile(data));
     // The user may have signed out while this ran.
     if (!readMeta()) return setStatus('off');
@@ -146,6 +161,7 @@ async function run(): Promise<void> {
 /** Syncs now. Calls made during a run are folded into one more run after it. */
 export function syncNow(): Promise<void> {
   window.clearTimeout(timer);
+  timer = 0;
   if (running) {
     again = true;
     return running;

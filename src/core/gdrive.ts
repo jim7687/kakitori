@@ -174,7 +174,9 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
   if (!token) throw new AuthNeeded('no token');
   let response: Response;
   try {
-    response = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+    // A request that hangs counts as offline, so sync never stays on "Syncing…".
+    const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(20_000) : undefined;
+    response = await fetch(url, { ...init, signal, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
   } catch {
     throw new Offline('network');
   }
@@ -200,7 +202,7 @@ export async function accountEmail(): Promise<string | null> {
 /** The id of Kakitori's file in Drive, or null when there is none yet. */
 export async function findFile(): Promise<string | null> {
   const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
-  const response = await call(`${API}/files?spaces=appDataFolder&q=${q}&fields=files(id)&orderBy=modifiedTime desc`);
+  const response = await call(`${API}/files?spaces=appDataFolder&q=${q}&fields=files(id)&orderBy=createdTime`);
   const body = (await response.json()) as { files?: { id: string }[] };
   return body.files?.[0]?.id ?? null;
 }
