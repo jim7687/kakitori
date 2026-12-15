@@ -1,5 +1,5 @@
 // The small set of parts every screen is built from.
-import { type Attrs, type Child, fill, h, ja } from '../core/dom';
+import { type Attrs, type Child, fill, h, ja, mixed } from '../core/dom';
 import { type IconName, icon } from '../core/icons';
 import { blocked, full } from '../core/store';
 
@@ -35,7 +35,7 @@ export function button(text: Child, o: ButtonOptions = {}): HTMLButtonElement {
     'button',
     { type: 'button', class: buttonClass(o), 'aria-label': o.label, onclick: o.onclick, ...o.attrs },
     o.icon ? icon(o.icon, 18) : null,
-    text,
+    typeof text === 'string' ? mixed(text) : text,
     o.iconEnd ? icon(o.iconEnd, 18) : null,
   );
 }
@@ -46,7 +46,7 @@ export function linkButton(text: Child, path: string, o: ButtonOptions = {}): HT
     'a',
     { class: buttonClass(o), href: `#${path}`, 'aria-label': o.label, ...o.attrs },
     o.icon ? icon(o.icon, 18) : null,
-    text,
+    typeof text === 'string' ? mixed(text) : text,
     o.iconEnd ? icon(o.iconEnd, 18) : null,
   );
 }

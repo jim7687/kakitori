@@ -3,7 +3,7 @@ import { beginReview, setPath } from '../app/actions';
 import { go } from '../app/router';
 import type { Screen } from '../app/screen';
 import { supportNote } from '../app/shell';
-import { h, ja, plural, svg } from '../core/dom';
+import { h, ja, mixed, plural, svg } from '../core/dom';
 import { icon } from '../core/icons';
 import { S } from '../core/store';
 import { dateKey, dayNumber } from '../core/time';
@@ -43,7 +43,7 @@ function nextBlock(): HTMLElement {
         h(
           'div',
           { class: 'next-text' },
-          h('b', {}, set.jlpt ? `JLPT ${set.name}` : set.name),
+          h('b', {}, mixed(set.jlpt ? `JLPT ${set.name}` : set.name)),
           h(
             'small',
             {},
@@ -265,9 +265,10 @@ export function homeScreen(): Screen {
         ),
       ),
       storageWarning() ?? '',
+      // What to do next comes first; offers about the app itself come after it.
+      nextBlock(),
       reconnect.el,
       installing.el,
-      nextBlock(),
       todayBlock(now),
       setsBlock(),
       h(

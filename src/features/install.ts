@@ -168,7 +168,7 @@ export function installCard(): { el: HTMLElement; stop: () => void } {
         h(
           'div',
           { class: 'btns' },
-          button('Install', { variant: 'primary', icon: 'download', onclick: () => void install() }),
+          button('Install', { icon: 'download', onclick: () => void install() }),
           button('Not now', {
             variant: 'ghost',
             onclick: () => {

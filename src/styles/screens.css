@@ -17,13 +17,15 @@
 }
 .next-main {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 14px;
 }
 .next-text {
   display: grid;
-  flex: 1;
+  /* On a narrow phone, or with the largest text, the button goes to its own row rather than cutting the name. */
+  flex: 1 1 140px;
   gap: 3px;
   min-width: 0;
 }

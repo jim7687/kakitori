@@ -362,7 +362,7 @@ Controls are quiet, flat and exact: a sheet-coloured shape with a hairline, a la
 - **Divided card:** blocks inside one card are separated by a 1px Rule across its full width (Home's next-action card).
 - **Stat:** a Numeral value over a Small label in Faded ink, in a grid with 8px gaps.
 - **Empty state:** a Sheet block, left aligned: a Title, a line of text, then the action.
-- **Install card:** on Home, above everything else, only for someone who has progress to keep and a browser that can install. A card with the round mark (44px), a bold line and a Caption, then a primary Install button with the download icon and a ghost “Not now”, which puts it away for two weeks.
+- **Install card:** on Home, right after the next action (what to study comes first), only for someone who has progress to keep and a browser that can install. A card with the round mark (44px), a bold line and a Caption, then a default Install button with the download icon (the next action keeps the one vermilion button) and a ghost “Not now”, which puts it away for two weeks.
 - **Update card:** floats where toasts do, above the tabs, at most 440px wide: Sheet with an inset 1px Rule, an icon column, a bold line over a Caption. While a version downloads it carries a 6px moss bar with the percentage in tabular figures beside it (a third of the bar travels along the track when the size is not known; still under reduced motion). When the version is ready the bar gives way to a primary Restart and a ghost Later. It never shows during a session.
 
 ### Rows and tiles
