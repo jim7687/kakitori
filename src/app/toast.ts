@@ -1,5 +1,5 @@
 // Short messages at the bottom of the screen: "Copied", "Ready to work offline", "A new version is ready".
-import { h } from '../core/dom';
+import { h, mixed } from '../core/dom';
 
 interface ToastOptions {
   /** A button inside the toast. */
@@ -11,7 +11,7 @@ interface ToastOptions {
 export function toast(message: string, options: ToastOptions = {}): () => void {
   const host = document.getElementById('toasts');
   if (!host) return () => {};
-  const el = h('div', { class: 'toast' }, h('span', {}, message));
+  const el = h('div', { class: 'toast' }, h('span', {}, mixed(message)));
   let timer = 0;
   const close = () => {
     clearTimeout(timer);

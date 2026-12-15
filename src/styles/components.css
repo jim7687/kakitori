@@ -29,6 +29,10 @@
   display: grid;
   max-width: 460px;
 }
+/* In a sheet the stack spans the sheet, so its edges line up with the text above it. */
+.sheet-body .btns-stack {
+  max-width: none;
+}
 .card {
   padding: 16px;
   background: var(--sf);

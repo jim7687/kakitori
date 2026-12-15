@@ -1,7 +1,7 @@
 // A sheet that comes up from the bottom on phones and sits in the middle on wide windows.
 // It is a real <dialog>: focus stays inside, Escape closes it, and so does Back.
 import { pushModal } from '../app/router';
-import { type Child, h } from '../core/dom';
+import { type Child, h, mixed } from '../core/dom';
 import { icon } from '../core/icons';
 
 export interface Sheet {
@@ -29,7 +29,7 @@ export function openSheet(options: SheetOptions): Sheet {
     { type: 'button', class: 'iconbtn', 'aria-label': 'Close', onclick: () => el.close() },
     icon('x', 22),
   );
-  const heading = h('h2', { class: 'sheet-title', tabindex: '-1' }, options.title);
+  const heading = h('h2', { class: 'sheet-title', tabindex: '-1' }, mixed(options.title));
   const el = h(
     'dialog',
     {

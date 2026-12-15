@@ -4,6 +4,18 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## Unreleased
+
+- In a sheet (support note, What’s new, replace session, backups) stacked buttons span the sheet; they stopped
+  at 460px and left a gap on the right of a wide sheet.
+- Home: the next action comes first, before the reconnect note and the install card; the install button is no
+  longer vermilion, so the next action keeps the one accent; the next-action row wraps on narrow screens.
+- Settings: the App and Sync sections are rebuilt only when what they say changes; download progress and
+  "Synced N minutes ago" update their text in place, so a tap or the focus is not lost while they move.
+- Japanese inside English is marked as Japanese in buttons, sheet titles, toasts, set names and the practice bar.
+- `kanji.json` is preloaded from `index.html`, so it downloads alongside the bundle instead of after it.
+- The dictionary worker is let go after three minutes in the background, and restarts on the next search.
+
 ## 2.3.0
 
 - Starting another session while one with written items is open asks first (Continue that session / Discard it
