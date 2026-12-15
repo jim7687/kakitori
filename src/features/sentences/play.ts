@@ -8,7 +8,9 @@ import type { ScreenResult } from '../../app/screen';
 import { type Child, fill, h, ja, on } from '../../core/dom';
 import { type IconName, icon } from '../../core/icons';
 import { S, save } from '../../core/store';
+import { dayNumber } from '../../core/time';
 import type { SentenceStroke, SentenceTestRun, SentenceWordGrade } from '../../core/types';
+import { isKanji } from '../../data/kanji';
 import type { SentenceExercise } from '../../data/sentences';
 import { loadStrokes, refStrokes, strokesReady } from '../../data/strokes';
 import { Attempt, attemptText } from '../../domain/attempt';
@@ -24,9 +26,12 @@ import {
   loadSentenceExamples,
   practicePool,
   practiceText,
+  sentenceRecall,
   sentenceTolerance,
   wordKey,
 } from '../../domain/sentence';
+import { srsUpdate } from '../../domain/srs';
+import { bumpStreak, daily } from '../../domain/streak';
 import { armed, button, iconButton, note, skeleton } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 import { kanjiCard, strokeGuide } from '../kanji-card';
@@ -254,6 +259,14 @@ export function sentencePlayScreen(): ScreenResult {
     const record = finishRun(run, practicePool(run.kanji, run.level), Date.now());
     const rest = (S.shist ?? []).filter((item) => item.id !== record.id);
     S.shist = [record, ...rest].slice(0, HISTORY_LIMIT);
+    // Writing a word from memory is recall: it moves the review schedule and counts for today and the streak.
+    const recalled = sentenceRecall(record);
+    const written = Object.keys(recalled).length;
+    if (written) {
+      srsUpdate(S.srs, recalled, dayNumber(), isKanji);
+      daily(S).recall += written;
+      bumpStreak(S);
+    }
     delete S.stest;
     save();
     go(`/sentence/done/${encodeURIComponent(record.id)}`, { replace: true });

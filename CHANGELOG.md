@@ -15,6 +15,14 @@ one. Do not put release notes in `README.md`.
   schedule a kanji met for the first time, but no longer push a due kanji weeks away or count a slip as a lapse.
 - Review ignores "Only missed" (it is always every due kanji), and its finish screen offers "Review N more"
   while kanji are due instead of repeating the same ones.
+- The finish screen leads through a set: after tracing, "Now write them from memory"; after writing from memory,
+  "Take the quiz"; then the next group. Learn's last screen starts tracing directly. Sessions can take a mode
+  for themselves (`startSession`'s `modeOverride`) without changing the setting.
+- Home's "Pick up where you left off" follows the set studied last, also when reached by "Next group".
+- A finished sentence test counts as recall: correct kanji are reviewed, wrong ones come back tomorrow, and the
+  test counts for today and the streak (`sentenceRecall`).
+- A stroke that matches nothing says what was off: too short, too long, where to start or end, or the shape
+  (`missHint`; README lists this as an intended difference from 1.8.3).
 
 ## 2.2.1
 

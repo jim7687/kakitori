@@ -19,6 +19,7 @@ import {
   segmentWord,
   sentenceHiragana,
   sentenceIssues,
+  sentenceRecall,
   sentenceTolerance,
   targetIndexes,
   troubledKanji,
@@ -346,6 +347,32 @@ describe('storage and backup', () => {
     expect(state.shist?.[0]?.score.wordsCorrect).toBe(1);
     expect(state.stest?.q[0]?.id).toBe('ikimasu');
     expect(repairState({ shist: [{ id: 'nope' }], stest: { id: 'x' } }).shist).toBeUndefined();
+  });
+
+  test('a finished test counts as recall: right kanji as recalled, wrong ones as mistakes', () => {
+    const char = (c: string, result: 'correct' | 'incorrect' | 'unanswered', kind: 'kanji' | 'kana' = 'kanji') => ({
+      c,
+      kind,
+      result,
+    });
+    const word = (status: 'answered' | 'skipped', chars: ReturnType<typeof char>[]) => ({
+      word: { status, h: '', expected: '', shown: '', wordOk: true, okuriganaMiss: false, chars },
+      h: '',
+    });
+    const record = {
+      sentences: [
+        {
+          id: 'a',
+          parts: [
+            word('answered', [char('行', 'correct'), char('く', 'correct', 'kana')]),
+            word('answered', [char('学', 'incorrect'), char('生', 'unanswered')]),
+            word('answered', [char('行', 'incorrect')]),
+            word('skipped', [char('山', 'incorrect')]),
+          ],
+        },
+      ],
+    } as unknown as Parameters<typeof sentenceRecall>[0];
+    expect(sentenceRecall(record)).toEqual({ 行: [1, 1, 0], 学: [1, 1, 0] });
   });
 
   test('a backup keeps sentence history and an older backup does not erase it', () => {

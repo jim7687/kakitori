@@ -147,7 +147,7 @@ export function sentenceDoneScreen(ctx: ScreenContext): ScreenResult {
             )
           : note('No kanji was marked incorrect.'),
         note(
-          'A kanji is incorrect only when it was skipped, revealed, or left unfinished. It is not added to a set on its own.',
+          'A kanji is incorrect only when it was skipped, revealed, or left unfinished. Incorrect kanji come back in Review tomorrow; correct ones count as reviewed.',
         ),
       ),
       practiseOffer(troubledKanji(wordsOf(record))),

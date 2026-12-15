@@ -72,6 +72,8 @@ export function startSession(
   kind: SessionKind,
   resume: boolean,
   env: Env,
+  /** The writing mode for this session only, instead of the one chosen in the set's screen. */
+  modeOverride?: WriteMode,
 ): StartResult {
   if (!set.kanji.length) return { ok: false, reason: 'empty' };
   let session: Session;
@@ -81,7 +83,7 @@ export function startSession(
     const missed = missedOf(state.stats, set);
     let queue = state.cfg.missed && set.id !== 'review' && missed.length ? missed : [...set.kanji];
     if (state.cfg.shuffle) queue = shuffle(queue, env.rng);
-    const mode: WriteMode = set.id === 'review' ? 'recall' : state.cfg.mode;
+    const mode: WriteMode = set.id === 'review' ? 'recall' : (modeOverride ?? state.cfg.mode);
     session = { kind, id: set.id, queue, i: 0, fails: 0, per: dict(), active: 0, mode };
   }
   session.queue = session.queue.filter(env.isItem);

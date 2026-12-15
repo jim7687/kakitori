@@ -3,7 +3,7 @@
 import { h } from '../core/dom';
 import { S, save } from '../core/store';
 import { dayNumber } from '../core/time';
-import type { SessionKind, StudySet } from '../core/types';
+import type { SessionKind, StudySet, WriteMode } from '../core/types';
 import { isKana } from '../data/kana';
 import { isKanji } from '../data/kanji';
 import { findSet, LOOKUP_ID, REVIEW_ID, setLookupSet, setReviewSet } from '../data/sets';
@@ -25,16 +25,16 @@ export const env = (): Env => ({
  * Starts a new session on a set and opens it. False when the set has nothing to study.
  * `replace` puts it in place of the current screen (from the summary of the session before).
  */
-export function beginSession(set: StudySet, kind: SessionKind, replace = false): boolean {
+export function beginSession(set: StudySet, kind: SessionKind, replace = false, mode?: WriteMode): boolean {
   const open = S.session;
   // Starting something else would throw away a session with work in it: ask first.
   const other =
     open && (open.id !== set.id || open.kind !== kind || (open.id === LOOKUP_ID && open.queue[0] !== set.kanji[0]));
   if (open && open.i > 0 && other) {
-    confirmReplace(open, () => start(set, kind, replace));
+    confirmReplace(open, () => start(set, kind, replace, mode));
     return true;
   }
-  return start(set, kind, replace);
+  return start(set, kind, replace, mode);
 }
 
 function confirmReplace(open: { id: string; i: number; queue: string[] }, startNew: () => void): void {
@@ -56,9 +56,11 @@ function confirmReplace(open: { id: string; i: number; queue: string[] }, startN
   });
 }
 
-function start(set: StudySet, kind: SessionKind, replace: boolean): boolean {
-  const started = startSession(S, set, kind, false, env());
+function start(set: StudySet, kind: SessionKind, replace: boolean, mode?: WriteMode): boolean {
+  const started = startSession(S, set, kind, false, env(), mode);
   if (!started.ok) return false;
+  // Home's "Pick up where you left off" follows the set studied last, also when it was reached by "Next group".
+  if (set.id !== REVIEW_ID && set.id !== LOOKUP_ID) S.last = set.id;
   go('/practice', { replace });
   return true;
 }

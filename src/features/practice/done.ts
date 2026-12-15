@@ -66,6 +66,9 @@ export function doneScreen(): ScreenResult {
   const set = findSet(result.setId);
   const next = nextGroup(set);
   const quiz = result.kind === 'quiz';
+  const study = set && !quiz && set.id !== REVIEW_ID && set.id !== LOOKUP_ID;
+  const fromMemory = study && result.mode === 'trace';
+  const quizNext = study && result.mode === 'recall';
   const home = sessionHome({ id: result.setId, kind: result.kind, queue: set?.kanji ?? [] });
   let timer = 0;
 
@@ -143,10 +146,28 @@ export function doneScreen(): ScreenResult {
     h(
       'div',
       { class: 'btns btns-stack' },
-      next
-        ? button(`Next group (${next.name})`, {
+      // The way through a set: trace it, then write it from memory, then the quiz, then the next group.
+      fromMemory
+        ? button('Now write them from memory', {
             variant: 'primary',
             big: true,
+            block: true,
+            iconEnd: 'right',
+            onclick: () => beginSession(set!, 'study', true, 'recall'),
+          })
+        : null,
+      quizNext
+        ? button('Take the quiz', {
+            variant: next ? 'default' : 'primary',
+            big: !next,
+            block: true,
+            onclick: () => beginSession(set!, 'quiz', true),
+          })
+        : null,
+      next
+        ? button(`Next group (${next.name})`, {
+            variant: fromMemory ? 'default' : 'primary',
+            big: !fromMemory,
             block: true,
             iconEnd: 'right',
             onclick: again(next),
@@ -164,8 +185,8 @@ export function doneScreen(): ScreenResult {
           : note('All caught up: nothing else is due today.')
         : set
           ? button(next ? 'Repeat group' : 'Study again', {
-              variant: next ? 'default' : 'primary',
-              big: !next,
+              variant: next || fromMemory || quizNext ? 'default' : 'primary',
+              big: !next && !fromMemory && !quizNext,
               block: true,
               onclick: again(set),
             })
