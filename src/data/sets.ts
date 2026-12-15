@@ -2,7 +2,7 @@
 // generated pseudo-sets ("review" and "lookup").
 import { S, save } from '../core/store';
 import type { StoredSet, StudySet } from '../core/types';
-import { JLPT, JLPT_SETS } from './jlpt';
+import { JLPT, JLPT_SETS, LEVELS } from './jlpt';
 import { KANA, KANA_LIST, KANA_SETS } from './kana';
 import { extractKanji, isKanji, kanji } from './kanji';
 
@@ -60,12 +60,27 @@ export function findSet(id: string | undefined): StudySet | undefined {
   return JLPT_SETS.get(id) ?? KANA_SETS.get(id) ?? generated.get(id);
 }
 
-/** The group after this one in its JLPT level or kana script. */
+/**
+ * The group after this one: the next in its JLPT level or kana script, and after the last one the first of the
+ * next level (N5 to N4 …) or, after hiragana, the first of katakana.
+ */
 export function nextGroup(set: StudySet | undefined): StudySet | undefined {
   if (!set || set.g === undefined) return undefined;
-  if (set.jlpt) return JLPT[set.jlpt][set.g + 1];
-  if (set.kana) return KANA_LIST[set.kana][set.g + 1];
+  if (set.jlpt) {
+    const after = JLPT[set.jlpt][set.g + 1];
+    if (after) return after;
+    const level = LEVELS[LEVELS.findIndex((l) => l.level === set.jlpt) + 1];
+    return level ? JLPT[level.level][0] : undefined;
+  }
+  if (set.kana) return KANA_LIST[set.kana][set.g + 1] ?? (set.kana === 'h' ? KANA_LIST.k[0] : undefined);
   return undefined;
+}
+
+/** How to name the way on from one group to the next: plain inside a level or script, said when it moves on. */
+export function nextLabel(from: StudySet, next: StudySet): string {
+  if (next.kana && next.kana !== from.kana) return `On to katakana (${next.name})`;
+  if (next.jlpt && next.jlpt !== from.jlpt) return `On to JLPT ${next.jlpt} (${next.name})`;
+  return `Next group (${next.name})`;
 }
 
 /** The set to offer on Home: the one opened last, else the newest of the user's sets. */

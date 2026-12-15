@@ -35,6 +35,8 @@ interface Token {
 interface TokenResponse {
   access_token?: string;
   expires_in?: number | string;
+  /** The scopes the user let through: Google's screen lets them untick Drive and still sign in. */
+  scope?: string;
   error?: string;
 }
 
@@ -50,6 +52,7 @@ interface GoogleOAuth2 {
     error_callback?: (error: { type?: string; message?: string }) => void;
   }): TokenClient;
   revoke(token: string, done?: () => void): void;
+  hasGrantedAllScopes?(response: TokenResponse, scope: string): boolean;
 }
 
 declare global {
@@ -143,6 +146,11 @@ export async function signIn(hint?: string): Promise<string> {
       scope: SCOPE,
       callback: (response) => {
         if (!response.access_token) return reject(new AuthNeeded(response.error ?? 'refused'));
+        // Signed in but with the Drive box unticked: every request would fail, so say so now.
+        const granted = api.hasGrantedAllScopes
+          ? api.hasGrantedAllScopes(response, SCOPE)
+          : (response.scope ?? SCOPE).split(' ').includes(SCOPE);
+        if (!granted) return reject(new AuthNeeded('scope'));
         const seconds = Number(response.expires_in) || 3600;
         storeToken({ access: response.access_token, exp: Date.now() + seconds * 1000 });
         resolve(response.access_token);

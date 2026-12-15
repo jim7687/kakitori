@@ -98,10 +98,12 @@ async function attempt(message: HTMLElement, action: () => Promise<void>): Promi
   message.textContent = '';
   try {
     await action();
-  } catch {
-    message.textContent = navigator.onLine
-      ? 'Signing in did not finish. If a window was blocked, allow pop-ups for Kakitori and try again.'
-      : 'You are offline. Try again when you are connected.';
+  } catch (error) {
+    message.textContent = !navigator.onLine
+      ? 'You are offline. Try again when you are connected.'
+      : error instanceof Error && error.message === 'scope'
+        ? 'Google did not let Kakitori into your Drive, so there is nowhere to keep your progress. Sign in again and leave the box for Google Drive ticked.'
+        : 'Signing in did not finish. If a window was blocked, allow pop-ups for Kakitori and try again.';
   }
 }
 
