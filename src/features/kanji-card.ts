@@ -1,6 +1,7 @@
 // Everything about one kanji on a card: readings, how it is written, example words. Shown in Learn, on
 // the kanji's dictionary page, and (partly hidden) in the Info sheet while writing from memory.
 import { type Child, h, ja, mixed, plural } from '../core/dom';
+import { S } from '../core/store';
 import { LEVEL_OF } from '../data/jlpt';
 import { type KanjiInfo, kanji, kunReadings, onReadings } from '../data/kanji';
 import { loadStrokes, strokesReady } from '../data/strokes';
@@ -82,6 +83,8 @@ export interface KanjiCardOptions {
   hidden?: boolean;
   /** Every meaning; the default is the first three. */
   allMeanings?: boolean;
+  /** Show the learner's own note on it, once the kanji is not hidden. */
+  note?: boolean;
 }
 
 export function kanjiCard(c: string, options: KanjiCardOptions = {}): HTMLElement {
@@ -107,6 +110,9 @@ export function kanjiCard(c: string, options: KanjiCardOptions = {}): HTMLElemen
         note((level ? `JLPT ${level} · ` : '') + (hidden ? 'Strokes: ？' : plural(k.strokes, 'stroke'))),
       ),
     ),
+    !hidden && options.note && S.notes?.[c]
+      ? h('p', { class: 'kcard-note' }, h('b', {}, 'Your note: '), mixed(S.notes[c]))
+      : null,
     hidden ? null : [h('h2', {}, 'Stroke order'), strokeGuideLater(c)],
     h('h2', {}, 'Example words'),
     exampleWords(k, hidden),

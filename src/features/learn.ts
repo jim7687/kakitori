@@ -40,7 +40,7 @@ export function learnScreen(ctx: ScreenContext): ScreenResult {
         note(`Kanji ${index + 1} of ${items.length}`),
         progressBar((index + 1) / items.length, 'Position in this set'),
       ),
-      kanjiCard(c),
+      kanjiCard(c, { note: true }),
       h(
         'div',
         { class: 'learn-nav' },

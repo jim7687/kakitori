@@ -4,8 +4,18 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
-## Unreleased
+## 2.4.0
 
+- The dictionary's word page has "Write its kanji" (or "Write 食" for one): the word's kanji in order, as a
+  practice outside any set (`setLookupSet` takes several kanji; a reload restores them all).
+- Your own note on a kanji: written on its page, shown on the Learn card and in the Info sheet while writing
+  (once the kanji is shown). Stored as the optional `notes` field (one character to at most 500 characters),
+  merged kanji by kanji in sync, carried by backup files and code format 2; the packed code (QR) leaves notes out.
+- Quiz: about one kanji question in four asks how a word with the kanji is read (`wordQuestion`). The three
+  question types of 1.8.3 and their draws are unchanged, so the legacy replay still holds.
+- First visit: "How Kakitori works" on Home until anything has been studied.
+- Speak buttons only when the device has a Japanese voice (or has not listed its voices yet); speech picks the
+  Japanese voice explicitly.
 - A daily goal you choose in Settings (10, 20, 30 or 50; `cfg.goal`, optional, synced; missing means 20).
 - When nothing is due, Home says when the next review comes and how many kanji (`nextReview`).
 - Next group carries on across levels and scripts: the last N5 group leads to N4 01 ("On to JLPT N4"), the last

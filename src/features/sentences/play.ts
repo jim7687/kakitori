@@ -492,7 +492,7 @@ export function sentencePlayScreen(): ScreenResult {
         title: ch.kind === 'kanji' ? 'About this kanji' : 'About this kana',
         content:
           ch.kind === 'kanji'
-            ? kanjiCard(ch.c, { hidden: !shown, allMeanings: true })
+            ? kanjiCard(ch.c, { hidden: !shown, allMeanings: true, note: true })
             : h(
                 'article',
                 { class: 'kcard' },

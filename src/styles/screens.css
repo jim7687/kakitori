@@ -620,3 +620,17 @@
   font: 600 1.625rem / 1.2 var(--fk);
   text-align: center;
 }
+
+/* Home, first visit: the four steps. */
+.how {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin: 0;
+  padding-left: 1.4em;
+  line-height: 1.5;
+}
+.how li::marker {
+  color: var(--mu);
+  font-weight: 700;
+}

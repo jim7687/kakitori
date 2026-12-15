@@ -494,7 +494,22 @@ export function readingList(all: string[]): HTMLElement {
 
 // --- speech
 
-export const canSpeak = (): boolean => typeof window !== 'undefined' && 'speechSynthesis' in window;
+const japaneseVoice = (): SpeechSynthesisVoice | undefined =>
+  speechSynthesis.getVoices().find((voice) => /^ja([-_]|$)/i.test(voice.lang));
+
+/**
+ * True when Japanese can be read aloud. A device that lists its voices and has no Japanese one would read the
+ * kana with an English voice, or not at all, so it gets no speak buttons. Some browsers list their voices only a
+ * moment after the first ask; until then the buttons are offered.
+ */
+export function canSpeak(): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  try {
+    return speechSynthesis.getVoices().length === 0 || japaneseVoice() !== undefined;
+  } catch {
+    return false;
+  }
+}
 
 export function speak(text: string): void {
   if (!canSpeak()) return;
@@ -502,6 +517,8 @@ export function speak(text: string): void {
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'ja-JP';
+    const voice = japaneseVoice();
+    if (voice) utterance.voice = voice;
     utterance.rate = 0.85;
     speechSynthesis.speak(utterance);
   } catch {
