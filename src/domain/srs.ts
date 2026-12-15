@@ -15,9 +15,21 @@ type Srs = Record<string, SrsEntry>;
  * - known, due, no mistake: one box up, due after that box's interval
  * - known, not yet due, no mistake: unchanged
  */
-export function srsUpdate(srs: Srs, per: Session['per'], today: number, isKanji: (c: string) => boolean): void {
+/**
+ * Moves each kanji's review schedule after a session. Only writing from memory (`fromMemory`) moves a kanji
+ * that is already scheduled: tracing it or picking it in the quiz says little about recalling it, so those only
+ * start the schedule of a kanji met for the first time.
+ */
+export function srsUpdate(
+  srs: Srs,
+  per: Session['per'],
+  today: number,
+  isKanji: (c: string) => boolean,
+  fromMemory = true,
+): void {
   for (const [c, result] of Object.entries(per)) {
     if (!isKanji(c)) continue;
+    if (!fromMemory && srs[c]) continue;
     const entry = (srs[c] ??= [-1, today, 0]);
     const was = entry[0];
     if (result[1] > 0) {

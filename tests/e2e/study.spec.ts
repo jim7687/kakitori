@@ -182,7 +182,9 @@ test('a session survives a reload and closing; it is resumed from Home or discar
 
   await page.goBack();
   await visit(page, '/kana/kana-h-0');
+  // Discarding throws away what was written, so it takes a second tap.
   await page.getByRole('button', { name: 'Discard' }).click();
+  await page.getByRole('button', { name: 'Tap again to discard' }).click();
   await expect(page.getByText('Session in progress')).toHaveCount(0);
   expect((await storedState(page)).session).toBeNull();
 });

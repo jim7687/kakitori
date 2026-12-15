@@ -79,7 +79,7 @@ export function startSession(
   if (resume && saved?.id === set.id && saved.kind === kind) session = { ...saved };
   else {
     const missed = missedOf(state.stats, set);
-    let queue = state.cfg.missed && missed.length ? missed : [...set.kanji];
+    let queue = state.cfg.missed && set.id !== 'review' && missed.length ? missed : [...set.kanji];
     if (state.cfg.shuffle) queue = shuffle(queue, env.rng);
     const mode: WriteMode = set.id === 'review' ? 'recall' : state.cfg.mode;
     session = { kind, id: set.id, queue, i: 0, fails: 0, per: dict(), active: 0, mode };
@@ -177,7 +177,7 @@ export function finishSession(state: AppState, rt: Runtime, set: StudySet | unde
     q[2] = v[1] > 0 ? v[2] : (q[2] || 0) + v[2];
   }
 
-  srsUpdate(state.srs, rt.per, dayNumber(now), env.isKanji);
+  srsUpdate(state.srs, rt.per, dayNumber(now), env.isKanji, rt.mode === 'recall' && !rt.sid);
 
   const today = daily(state, now);
   if (rt.sid) today.quiz += items;
