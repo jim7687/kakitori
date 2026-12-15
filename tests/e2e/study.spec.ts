@@ -281,7 +281,9 @@ test('a kana quiz: a wrong answer comes back at the end, the keys 1 to 4 answer'
   const offered = await page.locator('.choice .choice-text').allTextContents();
   const wrong = offered.find((label) => label !== sound[first]);
   await choice(wrong ?? '').click();
-  await expect(page.locator('.q-msg')).toHaveText('Not quite. This one comes back at the end.');
+  await expect(page.locator('.q-msg')).toHaveText(
+    `Not quite: the answer is ${sound[first]}. This one comes back at the end.`,
+  );
   await expect(choice(sound[first] ?? '')).toHaveAttribute('data-state', 'ok');
   await page.getByRole('button', { name: 'Next' }).click();
 

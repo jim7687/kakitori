@@ -228,6 +228,8 @@ export function loadState(storage: StorageLike | null, now: number = Date.now())
 export let S: AppState = repairState(null);
 /** True when nothing can be stored: progress lasts only until the page is closed. */
 export let blocked = false;
+/** True when the last save failed because the device's storage is full (not because storage is refused). */
+export let full = false;
 /** Key of the copy that was kept if the stored data could not be read. */
 export let recovered: string | null = null;
 
@@ -258,6 +260,10 @@ export function onSave(listener: () => void): () => void {
   return () => saveListeners.delete(listener);
 }
 
+const isQuotaError = (error: unknown): boolean =>
+  error instanceof DOMException &&
+  (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED' || error.code === 22);
+
 export function save(): void {
   if (!backing) {
     blocked = true;
@@ -265,8 +271,10 @@ export function save(): void {
   }
   try {
     backing.setItem(STORAGE_KEY, JSON.stringify(S));
-  } catch {
+    if (full) blocked = full = false;
+  } catch (error) {
     blocked = true;
+    full = isQuotaError(error);
   }
   for (const listener of saveListeners) listener();
 }

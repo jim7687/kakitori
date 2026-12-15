@@ -10,7 +10,7 @@ import { formatDuration } from '../../core/time';
 import type { StudySet } from '../../core/types';
 import { findSet, itemLabel, KANA_MIX_ID, LOOKUP_ID, nextGroup, REVIEW_ID } from '../../data/sets';
 import { REVIEW_SIZE } from '../../domain/srs';
-import { button, note, seal, section, stat, tile } from '../../ui/kit';
+import { button, note, seal, section, stat, storageWarning, tile } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 
 /** The occasional note that the app lives on support. It opens by itself, so it has no history entry. */
@@ -103,6 +103,7 @@ export function doneScreen(): ScreenResult {
   const el = h(
     'div',
     { class: 'done' },
+    storageWarning() ?? '',
     h(
       'header',
       { class: 'done-head' },

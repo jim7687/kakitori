@@ -504,19 +504,24 @@ export function kanjiPageScreen(ctx: ScreenContext): ScreenResult {
     });
   };
 
+  const card = kanjiCard(c);
+  const actions = h(
+    'div',
+    { class: 'btns' },
+    button('Write it', { variant: 'primary', icon: 'pen', onclick: () => beginLookup(c) }),
+    linkButton(['Words with ', ja(c)], `/dict?${new URLSearchParams({ q: c, t: 'words' })}`),
+    S.sets.length ? button('Add to set', { icon: 'plus', onclick: addToSet }) : null,
+  );
+  // On a phone the card is longer than the screen: its actions go right under its head.
+  const head = card.querySelector('.kcard-head');
+  if (head) head.after(actions);
   return {
     el: h(
       'div',
       { class: 'kpage' },
-      kanjiCard(c),
+      card,
+      head ? '' : actions,
       section('Your progress', note(progress)),
-      h(
-        'div',
-        { class: 'btns' },
-        button('Write it', { variant: 'primary', icon: 'pen', onclick: () => beginLookup(c) }),
-        linkButton(['Words with ', ja(c)], `/dict?${new URLSearchParams({ q: c, t: 'words' })}`),
-        S.sets.length ? button('Add to set', { icon: 'plus', onclick: addToSet }) : null,
-      ),
       S.sets.length
         ? ''
         : note(textLink('Create a set', '/kanji?tab=mine'), ' in Your sets to collect kanji like this one.'),

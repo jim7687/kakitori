@@ -1,7 +1,7 @@
 // The small set of parts every screen is built from.
 import { type Attrs, type Child, fill, h, ja } from '../core/dom';
 import { type IconName, icon } from '../core/icons';
-import { blocked } from '../core/store';
+import { blocked, full } from '../core/store';
 
 export type Variant = 'default' | 'primary' | 'ghost' | 'danger';
 
@@ -163,6 +163,17 @@ export const seal = (): HTMLElement => ja('済', 'span', { class: 'seal', role: 
 /** Shown wherever progress is at stake when the browser will not store anything. */
 export function storageWarning(): HTMLElement | null {
   if (!blocked) return null;
+  if (full)
+    return h(
+      'p',
+      { class: 'note warn', role: 'alert' },
+      icon('alert', 18),
+      h(
+        'span',
+        {},
+        'This device’s storage is full, so your latest progress could not be saved. Free up some space, or save a backup file in Settings → Your data.',
+      ),
+    );
   return h(
     'p',
     { class: 'note warn', role: 'alert' },
