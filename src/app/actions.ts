@@ -1,4 +1,6 @@
 // Starting, resuming and leaving study sessions: the glue between screens and the session rules.
+
+import { h } from '../core/dom';
 import { S, save } from '../core/store';
 import { dayNumber } from '../core/time';
 import type { SessionKind, StudySet } from '../core/types';
@@ -7,6 +9,8 @@ import { isKanji } from '../data/kanji';
 import { findSet, LOOKUP_ID, REVIEW_ID, setLookupSet, setReviewSet } from '../data/sets';
 import { type Env, type Summary, startSession } from '../domain/session';
 import { REVIEW_SIZE, srsDue } from '../domain/srs';
+import { button, note } from '../ui/kit';
+import { openSheet } from '../ui/sheet';
 import { backTo, go } from './router';
 
 export const env = (): Env => ({
@@ -22,6 +26,37 @@ export const env = (): Env => ({
  * `replace` puts it in place of the current screen (from the summary of the session before).
  */
 export function beginSession(set: StudySet, kind: SessionKind, replace = false): boolean {
+  const open = S.session;
+  // Starting something else would throw away a session with work in it: ask first.
+  const other =
+    open && (open.id !== set.id || open.kind !== kind || (open.id === LOOKUP_ID && open.queue[0] !== set.kanji[0]));
+  if (open && open.i > 0 && other) {
+    confirmReplace(open, () => start(set, kind, replace));
+    return true;
+  }
+  return start(set, kind, replace);
+}
+
+function confirmReplace(open: { id: string; i: number; queue: string[] }, startNew: () => void): void {
+  const name =
+    open.id === REVIEW_ID ? 'Review' : open.id === LOOKUP_ID ? 'A single kanji' : (findSet(open.id)?.name ?? 'A set');
+  openSheet({
+    title: 'Finish the session in progress?',
+    content: [
+      note(
+        `${name} is open, with ${open.i} of ${open.queue.length} written. Starting something new discards it, and what you wrote there will not count.`,
+      ),
+      h(
+        'div',
+        { class: 'btns btns-stack' },
+        button('Continue that session', { variant: 'primary', block: true, onclick: () => go('/practice') }),
+        button('Discard it and start this', { variant: 'danger', block: true, onclick: startNew }),
+      ),
+    ],
+  });
+}
+
+function start(set: StudySet, kind: SessionKind, replace: boolean): boolean {
   const started = startSession(S, set, kind, false, env());
   if (!started.ok) return false;
   go('/practice', { replace });
@@ -29,11 +64,14 @@ export function beginSession(set: StudySet, kind: SessionKind, replace = false):
 }
 
 /** Up to twelve kanji that are due, written from memory. */
-export function beginReview(): boolean {
+export function beginReview(replace = false): boolean {
   const due = srsDue(S.srs, dayNumber(), isKanji).slice(0, REVIEW_SIZE);
   if (!due.length) return false;
-  return beginSession(setReviewSet(due), 'study');
+  return beginSession(setReviewSet(due), 'study', replace);
 }
+
+/** How many kanji are due for review now. */
+export const dueCount = (): number => srsDue(S.srs, dayNumber(), isKanji).length;
 
 /** One kanji, practised from its dictionary page. */
 export const beginLookup = (c: string): boolean => beginSession(setLookupSet(c), 'study');

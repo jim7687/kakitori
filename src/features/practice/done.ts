@@ -1,5 +1,5 @@
 // The summary after a session: the seal, the numbers, what was hardest, and where to go next.
-import { beginSession, sessionHome, setPath, summary } from '../../app/actions';
+import { beginReview, beginSession, dueCount, sessionHome, setPath, summary } from '../../app/actions';
 import { backTo } from '../../app/router';
 import type { ScreenResult } from '../../app/screen';
 import { supportNote } from '../../app/shell';
@@ -9,6 +9,7 @@ import { h, ja, plural } from '../../core/dom';
 import { formatDuration } from '../../core/time';
 import type { StudySet } from '../../core/types';
 import { findSet, itemLabel, LOOKUP_ID, nextGroup, REVIEW_ID } from '../../data/sets';
+import { REVIEW_SIZE } from '../../domain/srs';
 import { button, note, seal, section, stat, tile } from '../../ui/kit';
 import { openSheet } from '../../ui/sheet';
 
@@ -151,14 +152,24 @@ export function doneScreen(): ScreenResult {
             onclick: again(next),
           })
         : null,
-      set
-        ? button(next ? 'Repeat group' : 'Study again', {
-            variant: next ? 'default' : 'primary',
-            big: !next,
-            block: true,
-            onclick: again(set),
-          })
-        : null,
+      // After a review, the next kanji that are due, not the same ones again.
+      result.setId === REVIEW_ID
+        ? dueCount()
+          ? button(`Review ${Math.min(dueCount(), REVIEW_SIZE)} more`, {
+              variant: 'primary',
+              big: true,
+              block: true,
+              onclick: () => beginReview(true),
+            })
+          : note('All caught up: nothing else is due today.')
+        : set
+          ? button(next ? 'Repeat group' : 'Study again', {
+              variant: next ? 'default' : 'primary',
+              big: !next,
+              block: true,
+              onclick: again(set),
+            })
+          : null,
       button(backLabel, { block: true, onclick: leave }),
     ),
     result.support ? h('footer', { class: 'foot' }, supportNote()) : null,

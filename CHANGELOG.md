@@ -4,6 +4,18 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## Unreleased
+
+- Starting another session while one with written items is open asks first (Continue that session / Discard it
+  and start this); before, the open session and everything written in it were silently replaced. Discard on a
+  set's screen now takes two taps.
+- "Mark correct" is now "Accept my stroke" and only works after the checker rejected the current stroke, so it
+  can no longer be used to pass Recall or Review without writing.
+- Only writing from memory moves a kanji that is already on the review schedule. Tracing and the quiz still
+  schedule a kanji met for the first time, but no longer push a due kanji weeks away or count a slip as a lapse.
+- Review ignores "Only missed" (it is always every due kanji), and its finish screen offers "Review N more"
+  while kanji are due instead of repeating the same ones.
+
 ## 2.2.1
 
 Google Drive sync fixes:

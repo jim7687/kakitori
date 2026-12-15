@@ -60,6 +60,14 @@ describe('review schedule', () => {
     expect(srs.先).toEqual([0, 101, 0]); // new with a mistake: no lapse yet
     expect(srs.あ).toBeUndefined(); // kana are not scheduled
   });
+
+  test('tracing or the quiz only starts the schedule of a new kanji; it never moves one already scheduled', () => {
+    const srs: Record<string, SrsEntry> = { 日: [3, 100, 0], 本: [3, 100, 0] };
+    srsUpdate(srs, { 日: [1, 0, 1], 本: [2, 1, 0], 校: [1, 0, 1] }, 100, isKanji, false);
+    expect(srs.日).toEqual([3, 100, 0]); // due and clean: still due
+    expect(srs.本).toEqual([3, 100, 0]); // a slip while tracing is not a lapse
+    expect(srs.校).toEqual([0, 101, 0]); // met for the first time: scheduled
+  });
 });
 
 describe('missed items and status', () => {

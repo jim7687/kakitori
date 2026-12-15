@@ -70,11 +70,10 @@ export function sessionPanel(text: string, discarded: () => void): HTMLElement {
       'div',
       { class: 'btns' },
       linkButton('Resume', '/practice', { variant: 'primary' }),
-      button('Discard', {
-        onclick: () => {
-          discardSession();
-          discarded();
-        },
+      // Discarding loses what was written in it, so it takes two taps.
+      armed('Discard', 'Tap again to discard', () => {
+        discardSession();
+        discarded();
       }),
     ),
   );
