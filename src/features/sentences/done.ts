@@ -101,6 +101,8 @@ export function sentenceDoneScreen(ctx: ScreenContext): ScreenResult {
   const sentences: Child[] = record.sentences.map((sentence, index) =>
     section(
       `Sentence ${index + 1}`,
+      // As it is normally written, then the hiragana with each word marked right or wrong.
+      sentence.ja ? ja(sentence.ja, 'p', { class: 'st-written' }) : null,
       h(
         'p',
         { class: 'st-line st-result-line' },

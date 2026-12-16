@@ -36,6 +36,8 @@ export interface SentenceExercise {
   tokens: SentenceToken[];
   /** The English translation of the whole sentence, when there is one (the example sentences have it). */
   en?: string;
+  /** The sentence as it is normally written, kanji and all (the example sentences have it). */
+  ja?: string;
 }
 
 function word(parts: SentencePart[], m: string): SentenceToken {

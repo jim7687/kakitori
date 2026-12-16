@@ -13,6 +13,11 @@
 // sentence keeps its English translation alongside. Katakana stays katakana, so a loanword is not shown
 // in hiragana. A particle the index writes onto a word (私の, 彼に) is split off, so only the word is
 // asked, as in the sentences written for the app. The punctuation of the original sentence is kept.
+//
+// A set phrase JMdict lists as one entry (電話を切った, 首を横に振った) is split at its particles into words,
+// so a particle is never part of what is written. A meaning says the form the word is in when that differs
+// from the dictionary form ("sleepy · not" for 眠くない). The original sentence is kept as written, for the
+// result screen.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -252,6 +257,90 @@ function meaningOf(token, reading) {
   return shortGloss(sense);
 }
 
+/** The meaning of a word written exactly like this in JMdict, with this reading; '' when there is none. */
+function glossForm(w, h) {
+  const fits = (byForm.get(w) ?? []).filter((e) => !e.kana && e.reads.includes(h));
+  const entry = fits.find((e) => e.common) ?? fits[0];
+  return entry ? shortGloss(entry.senses[0] ?? '') : '';
+}
+
+/** Endings that say what form a word is in, longest first, with how a meaning names them. */
+const FORMS = [
+  ['ませんでした', 'not, past, polite'],
+  ['なかった', 'not, past'],
+  ['ません', 'not, polite'],
+  ['なくて', 'not, te-form'],
+  ['ない', 'not'],
+  ['ず', 'not'],
+  ['ました', 'past, polite'],
+  ['ましょう', 'let’s'],
+  ['ます', 'polite'],
+  ['なさい', 'do it'],
+  ['たい', 'want to'],
+  ['かった', 'past'],
+  ['ていた', 'was doing'],
+  ['でいた', 'was doing'],
+  ['ている', 'doing'],
+  ['でいる', 'doing'],
+  ['てる', 'doing'],
+  ['でる', 'doing'],
+  ['た', 'past'],
+  ['だ', 'past'],
+  ['て', 'te-form'],
+  ['で', 'te-form'],
+];
+
+/** The form of a word that is not in its dictionary form: 眠くない → "not". '' for the dictionary form. */
+function formNote(head, shown) {
+  if (toHira(head) === toHira(shown)) return '';
+  const end = toHira(shown);
+  for (const [suffix, note] of FORMS) {
+    if (!end.endsWith(suffix)) continue;
+    // The dictionary form already ends this way (危ない, 仕方ない): nothing to say.
+    if (toHira(head).endsWith(suffix)) return '';
+    return note;
+  }
+  return '';
+}
+
+/** Particles a phrase entry holds between its words. を and が also end a run of okurigana (別れを告げた). */
+const SPLIT_AT = new Set(['を', 'が', 'に', 'で', 'は', 'と', 'も', 'へ']);
+
+/**
+ * A phrase split at its particles: pieces of parts and the particles between them. Null when the word has
+ * no particle between two kanji.
+ */
+function phrasePieces(parts) {
+  const pieces = [];
+  let cur = [];
+  parts.forEach((part, i) => {
+    const between = !part.k && cur.some((p) => p.k) && parts.slice(i + 1).some((p) => p.k);
+    if (between && SPLIT_AT.has(part.h)) {
+      pieces.push({ parts: cur }, { text: part.h });
+      cur = [];
+      return;
+    }
+    const last = part.h.at(-1);
+    if (between && part.h.length > 1 && (last === 'を' || last === 'が')) {
+      cur.push({ h: part.h.slice(0, -1) });
+      pieces.push({ parts: cur }, { text: last });
+      cur = [];
+      return;
+    }
+    cur.push(part);
+  });
+  pieces.push({ parts: cur });
+  return pieces.length > 1 ? pieces : null;
+}
+
+const wordOf = (parts, m) => ({
+  kind: 'word',
+  h: parts.map((p) => p.h).join(''),
+  w: parts.map((p) => p.k ?? p.h).join(''),
+  parts,
+  m,
+});
+
 function parseToken(raw) {
   let text = raw.replace(/~+$/u, '');
   const idMatch = text.match(/\(#(\d+)\)/u);
@@ -409,15 +498,17 @@ const seenIds = new Set();
 let seen = 0;
 let unglossed = 0;
 let kanaWords = 0;
+let noted = 0;
+let phrases = 0;
 let unaligned = 0;
 let japanese = null;
 let english = null;
 let japaneseId = '';
 
-function keep(id, tokens, en, kanji) {
+function keep(id, tokens, en, kanji, ja) {
   if (seenIds.has(id)) return;
   seenIds.add(id);
-  const entry = { id, tokens, en, kanji, len: tokens.reduce((n, t) => n + t.h.length, 0) };
+  const entry = { id, tokens, en, ja, kanji, len: tokens.reduce((n, t) => n + t.h.length, 0) };
   for (const c of kanji) {
     if (!owned.has(c)) continue;
     const arr = best.get(c) ?? [];
@@ -466,12 +557,15 @@ for await (const line of rl) {
   }
   const plain = [];
   const shownOf = [];
+  const add = (token, shown) => {
+    plain.push(token);
+    shownOf.push(shown);
+  };
   let failed = false;
   rawTokens.forEach((token, i) => {
     const reading = readings[i];
-    shownOf.push(token.shown);
     if (![...token.shown].some((c) => KANJI.test(c))) {
-      plain.push({ kind: 'text', h: token.shown });
+      add({ kind: 'text', h: token.shown }, token.shown);
       return;
     }
     const parts = splitParts(token.shown, reading);
@@ -492,8 +586,36 @@ for await (const line of rl) {
     const wasKana = kanaWords > before;
     if (!m) {
       if (practise && !wasKana) unglossed++;
-      plain.push({ kind: 'text', h: asKana(parts, token.shown) });
-    } else plain.push({ kind: 'word', h, w, parts, m });
+      add({ kind: 'text', h: asKana(parts, token.shown) }, token.shown);
+      return;
+    }
+    const note = formNote(token.head, token.shown);
+    if (note) noted++;
+    const pieces = phrasePieces(parts);
+    if (!pieces) {
+      add(wordOf(parts, note ? `${m} · ${note}` : m), token.shown);
+      return;
+    }
+    // A phrase: each piece with kanji is a word. A piece before the last has its own meaning when JMdict has
+    // it as it is written (電話, 首); the last piece carries the phrase (気が利く is "attentive", not 利く
+    // alone), and so does a piece JMdict does not have. The form belongs to the last piece.
+    phrases++;
+    pieces.forEach((piece, n) => {
+      if (piece.text) {
+        add({ kind: 'text', h: piece.text }, piece.text);
+        return;
+      }
+      const kana = piece.parts.map((p) => p.h).join('');
+      const written = piece.parts.map((p) => p.k ?? p.h).join('');
+      if (!piece.parts.some((p) => p.k)) {
+        add({ kind: 'text', h: kana }, written);
+        return;
+      }
+      const last = n === pieces.length - 1;
+      const own = last ? '' : glossForm(written, kana);
+      const gloss = own || `in a phrase: ${m}`;
+      add(wordOf(piece.parts, last && note ? `${gloss} · ${note}` : gloss), written);
+    });
   });
   const tokens = failed ? null : withPunctuation(japanese, plain, shownOf);
   if (!failed && !tokens) unaligned++;
@@ -501,7 +623,7 @@ for await (const line of rl) {
   if (tokens && words.length > 0 && tokens.some((t) => t.kind === 'text' && /[はをにでがもへとの]/.test(t.h))) {
     const kanji = new Set();
     for (const word of words) for (const part of word.parts) if (part.k) kanji.add(part.k);
-    keep(japaneseId, tokens, english, kanji);
+    keep(japaneseId, tokens, english, kanji, japanese);
   }
   japanese = null;
 }
@@ -514,7 +636,7 @@ for (const [, list] of best) {
   for (const entry of list) chosen.set(entry.id, entry);
 }
 
-const sentences = [...chosen.values()].map((entry) => [entry.id, entry.tokens, entry.en]);
+const sentences = [...chosen.values()].map((entry) => [entry.id, entry.tokens, entry.en, entry.ja]);
 const index = {};
 for (const [c, list] of best) {
   index[c] = list.map((entry) => entry.id);
@@ -528,6 +650,8 @@ console.log(
     kanji: covered,
     unglossed,
     kanaWords,
+    noted,
+    phrases,
     unaligned,
   }),
 );
