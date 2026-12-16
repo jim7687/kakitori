@@ -211,8 +211,9 @@ export function loadSentenceExamples(): Promise<void> {
 export const sentenceExamplesReady = corpusLoaded;
 
 /**
- * Prepared sentences first. Kanji they do not cover come from the Tatoeba examples, one real sentence
- * each, never a dictionary word standing alone.
+ * Every sentence a test of these kanji may use: the prepared sentences first, then each kanji's example
+ * sentences from Tatoeba (up to five each), never a dictionary word standing alone. A test picks from this
+ * list ({@link pickSentences}), so two tests of the same set are not the same test.
  * The list depends only on the kanji and the level, so a repeated call for the same pair is free.
  */
 let poolCache: { key: string; pool: SentenceExercise[] } | null = null;
@@ -221,40 +222,116 @@ export function practicePool(kanjiList: readonly string[], level: Level): Senten
   if (!corpusLoaded()) throw new Error('sentence examples are not loaded');
   const key = `${level}\0${kanjiList.join('\0')}`;
   if (poolCache?.key === key) return poolCache.pool;
-  const authored = matchingSentences(kanjiList, level);
-  const covered = new Set<string>();
-  for (const exercise of authored) {
-    for (const token of exercise.tokens) {
-      if (token.kind === 'word') for (const part of token.parts) if (part.k) covered.add(part.k);
-    }
-  }
   const setKanji = new Set(kanjiList);
-  const still = new Set(kanjiList.filter((c) => !covered.has(c)));
   const seen = new Set<string>();
   const extra: SentenceExercise[] = [];
   for (const c of kanjiList) {
-    if (!still.has(c)) continue;
     for (const id of corpusIds(c)) {
+      if (seen.has(id)) continue;
       const exercise = corpusExercise(id);
       if (!exercise || !targetsKanji(exercise, c, setKanji, level)) continue;
-      if (!seen.has(id)) {
-        seen.add(id);
-        extra.push(exercise);
-      }
-      for (const other of still) if (targetsKanji(exercise, other, setKanji, level)) still.delete(other);
-      break;
+      seen.add(id);
+      extra.push(exercise);
     }
   }
-  const pool = [...authored, ...extra];
+  const pool = [...matchingSentences(kanjiList, level), ...extra];
   poolCache = { key, pool };
   return pool;
 }
 
-/** Choices for "how many sentences", ending with however many exist. */
+const AUTHORED = new Map(SENTENCES.map((exercise) => [exercise.id, exercise]));
+
+/** A sentence by the id a test stored: a prepared one, or an example sentence (`cs…`) once they are loaded. */
+export function exerciseById(id: string): SentenceExercise | undefined {
+  return AUTHORED.get(id) ?? (id.startsWith('cs') ? corpusExercise(id.slice(2)) : undefined);
+}
+
+/** The sentences of a test, in its order. One that is no longer in the app is left out. */
+export function runExercises(run: SentenceTestRun): SentenceExercise[] {
+  return run.q.flatMap((slot) => {
+    const exercise = exerciseById(slot.id);
+    return exercise ? [exercise] : [];
+  });
+}
+
+/** Set kanji a sentence would ask. */
+function setKanjiAsked(exercise: SentenceExercise, setKanji: ReadonlySet<string>, level: Level): string[] {
+  const out: string[] = [];
+  for (const index of targetIndexes(exercise, setKanji, level)) {
+    const token = exercise.tokens[index];
+    if (!isWord(token)) continue;
+    for (const part of token.parts) if (part.k && setKanji.has(part.k) && !out.includes(part.k)) out.push(part.k);
+  }
+  return out;
+}
+
+/** A set kanji asked again in the same test counts this much, so a test spreads over the set first. */
+const REPEAT_WEIGHT = 0.15;
+
+/**
+ * Picks the sentences of one test. Each pick takes the sentence whose set kanji need it most and are not
+ * asked yet, so a test covers as much of the set as it can and the kanji that need practice come first.
+ * Random noise breaks ties, so two tests of the same set differ. The chosen sentences are shuffled.
+ */
+export function pickSentences(args: {
+  pool: readonly SentenceExercise[];
+  count: number;
+  setKanji: ReadonlySet<string>;
+  level: Level;
+  weight?: (kanji: string) => number;
+  rng?: Rng;
+}): SentenceExercise[] {
+  const rng = args.rng ?? Math.random;
+  const weight = args.weight ?? (() => 1);
+  const left = args.pool.map((exercise) => ({ exercise, kanji: setKanjiAsked(exercise, args.setKanji, args.level) }));
+  const asked = new Set<string>();
+  const picked: SentenceExercise[] = [];
+  while (picked.length < args.count && left.length) {
+    let best = -1;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    left.forEach((item, i) => {
+      let score = 0;
+      for (const c of item.kanji) score += asked.has(c) ? REPEAT_WEIGHT : Math.max(0, weight(c));
+      score *= 0.5 + rng();
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    });
+    const [item] = left.splice(best, 1);
+    if (!item) break;
+    picked.push(item.exercise);
+    for (const c of item.kanji) asked.add(c);
+  }
+  return shuffle(picked, rng);
+}
+
+/**
+ * How much a kanji needs practice, from its review schedule ([box, due day, lapses]): due or overdue most,
+ * more for each lapse; never studied next; scheduled and not due least.
+ */
+export function practiceWeight(
+  srs: Readonly<Record<string, readonly [number, number, number]>>,
+  today: number,
+): (kanji: string) => number {
+  return (c) => {
+    const entry = srs[c];
+    if (!entry) return 2;
+    const [box, due, lapses] = entry;
+    if (due <= today) return 4 + Math.min(lapses, 4);
+    return 1 + (5 - Math.min(5, Math.max(0, box))) * 0.1;
+  };
+}
+
+/** Most sentences one test offers. A set with more is spread over several tests. */
+export const MAX_TEST = 20;
+
+/** Choices for "how many sentences", ending with however many exist, up to {@link MAX_TEST}. */
 export function countChoices(available: number): number[] {
   if (available <= 0) return [];
-  const presets = [3, 5, 8, 12].filter((n) => n < available);
-  return [...presets, available];
+  const most = Math.min(available, MAX_TEST);
+  const presets = [3, 5, 8, 12].filter((n) => n < most);
+  return [...presets, most];
 }
 
 export function wordKey(exerciseId: string, index: number): string {
@@ -397,15 +474,22 @@ export function beginRun(args: {
   now: number;
   rng?: Rng;
   exercises?: readonly SentenceExercise[];
+  /** How much each kanji needs practice ({@link practiceWeight}). Every kanji counts the same without it. */
+  weight?: (kanji: string) => number;
 }): SentenceTestRun | null {
   const setKanji = new Set(args.kanji);
   const pool = args.exercises
     ? matchingSentences(args.kanji, args.level, args.exercises)
     : practicePool(args.kanji, args.level);
   if (!pool.length || args.count < 1) return null;
-  const rng = args.rng ?? Math.random;
-  const ordered = shuffle(pool, rng);
-  const picked = ordered.slice(0, Math.min(args.count, ordered.length));
+  const picked = pickSentences({
+    pool,
+    count: args.count,
+    setKanji,
+    level: args.level,
+    ...(args.weight ? { weight: args.weight } : {}),
+    ...(args.rng ? { rng: args.rng } : {}),
+  });
   return {
     id: `st${args.now.toString(36)}`,
     setId: args.setId,
@@ -449,6 +533,7 @@ export function finishRun(
     const targets = new Set(slot.targets);
     sentences.push({
       id: exercise.id,
+      ...(exercise.en ? { en: exercise.en } : {}),
       parts: exercise.tokens.map((token, index) => {
         if (!isWord(token) || !targets.has(index)) return { h: token.h };
         const grade = settleWord(token, run.words[wordKey(exercise.id, index)], setKanji, run.level);
@@ -469,7 +554,8 @@ export function finishRun(
 }
 
 const HIRAGANA = /^[\u3040-\u309f]+$/;
-const TEXT = /^[\u3040-\u309f。、？！「」（）・]+$/;
+/** Text between the words: hiragana, katakana for loanwords (ページ), digits and letters (ビタミンＣ), and punctuation. */
+const TEXT = /^[\u3040-\u309f\u30a0-\u30ff0-9\uff10-\uff19\uff21-\uff3a\uff41-\uff5a〜。、？！「」『』（）・…]+$/;
 
 /** Why a sentence should not ship. Empty when it is internally consistent. */
 export function sentenceIssues(exercise: SentenceExercise): string[] {
@@ -479,7 +565,7 @@ export function sentenceIssues(exercise: SentenceExercise): string[] {
   for (const token of exercise.tokens) {
     if (!token.h) issues.push('empty token');
     if (token.kind === 'text') {
-      if (!TEXT.test(token.h)) issues.push(`text is not hiragana or punctuation: ${token.h}`);
+      if (!TEXT.test(token.h)) issues.push(`text is not kana or punctuation: ${token.h}`);
       continue;
     }
     const h = token.parts.map((p) => p.h).join('');
@@ -620,7 +706,9 @@ export function normalizeHistory(raw: unknown): SentenceTestRecord[] {
         const word = cleanGrade(part.word);
         parts.push(word ? { h: part.h, word } : { h: part.h });
       }
-      if (parts.length) sentences.push({ id: sentence.id, parts });
+      if (!parts.length) continue;
+      const en = typeof sentence.en === 'string' && sentence.en ? sentence.en.slice(0, 300) : '';
+      sentences.push(en ? { id: sentence.id, parts, en } : { id: sentence.id, parts });
     }
     if (!sentences.length || !isObj(item.score)) continue;
     const score = item.score;

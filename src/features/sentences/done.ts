@@ -117,6 +117,7 @@ export function sentenceDoneScreen(ctx: ScreenContext): ScreenResult {
             : ja(part.h),
         ),
       ),
+      sentence.en ? h('p', { class: 'st-en' }, sentence.en) : null,
       sentence.parts.map((part) => (part.word ? wordBlock(part.word) : null)),
     ),
   );
