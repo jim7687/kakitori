@@ -14,7 +14,6 @@
       "!src/data/dict-info.json",
       "!src/data/corpus-sentences.json",
       "!tests/fixtures",
-      "!.impeccable",
       "!tests/e2e/legacy-site",
       "!tests/e2e/bridge-site",
       "!public",

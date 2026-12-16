@@ -97,7 +97,7 @@ Sentence tests (still in beta):
 - Mixed kana review on the Kana screen once a group is written: up to 15 kana from the written groups of the
   script, missed ones first, from memory (`kanaMix`, pseudo-set `kanamix`, reserved in backups).
 - With Reduce Motion on, a rejected stroke still shows in red (only its fade is dropped).
-- The chosen option of a segmented control (Trace/Recall, theme, …) has an inset ink line; DESIGN.md updated.
+- The chosen option of a segmented control (Trace/Recall, theme, …) has an inset ink line.
 - A full device is reported as full, with a pointer to saving a backup file, not as private browsing; the
   warning also shows on the finish screen of a session that could not be saved (`full` in the store).
 - On a kanji's page, Write it / Words with / Add to set sit right under the card's head.

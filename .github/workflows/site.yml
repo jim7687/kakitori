@@ -36,6 +36,9 @@ jobs:
     name: Test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # The Google sign-in client id (public: it ships in the app). A repository variable, so no .env is committed.
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,6 +80,8 @@ jobs:
     name: End-to-end (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
     strategy:
       # Every profile reports, even when another one fails.
       fail-fast: false
