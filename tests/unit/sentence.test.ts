@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { initStore, repairState, S } from '../../src/core/store';
 import type { Level } from '../../src/core/types';
+import { corpusExercise } from '../../src/data/corpus';
+import corpusFile from '../../src/data/corpus-sentences.json';
 import { LEVEL_OF } from '../../src/data/jlpt';
 import { SENTENCES, type SentenceExercise, type SentencePart } from '../../src/data/sentences';
 import { applyBackup, parseFile, snapshot, snapshotText } from '../../src/domain/backup';
@@ -8,13 +10,18 @@ import {
   beginRun,
   classifyKanji,
   countChoices,
+  exerciseById,
   finishRun,
   gradeWord,
   loadSentenceExamples,
   matchingSentences,
+  normalizeHistory,
   percent,
+  pickSentences,
   practicePool,
+  practiceWeight,
   priorLevels,
+  runExercises,
   scoreWords,
   segmentWord,
   sentenceHiragana,
@@ -295,6 +302,61 @@ describe('the sentence list', () => {
   });
 });
 
+describe('the example sentences', () => {
+  const all = (corpusFile as unknown as { sentences: [string, SentenceExercise['tokens'], string][] }).sentences;
+  const words = all.flatMap(([, tokens]) => tokens.flatMap((t) => (t.kind === 'word' ? [t] : [])));
+
+  test('every example sentence is internally consistent and keeps its translation', () => {
+    expect(all.length).toBeGreaterThan(3000);
+    for (const [id, , en] of all) {
+      const exercise = corpusExercise(id);
+      expect(exercise).toBeDefined();
+      expect(sentenceIssues(exercise!)).toEqual([]);
+      expect(exercise!.en).toBe(en);
+    }
+  });
+
+  test('a word says what the word means, not what the whole sentence says', () => {
+    for (const [, tokens, en] of all)
+      for (const token of tokens) if (token.kind === 'word') expect(token.m).not.toBe(en);
+    const footnote = corpusExercise('19894')!.tokens.find((t) => t.kind === 'word' && t.w === '脚注');
+    expect(footnote?.kind === 'word' && footnote.m).toBe('footnote');
+  });
+
+  test('a loanword stays in katakana, and the sentence keeps its punctuation', () => {
+    const page = corpusExercise('19894')!;
+    expect(sentenceHiragana(page)).toBe('きゃくちゅうはページのしたらんにある。');
+    const ended = all.filter(([, tokens]) => /[。？！]$/.test(tokens.at(-1)?.h ?? ''));
+    expect(ended.length / all.length).toBeGreaterThan(0.99);
+  });
+
+  test('a particle is not part of the word to write, and grammar words in kana are not asked', () => {
+    const written = new Set(words.map((t) => t.w));
+    for (const w of ['私の', '彼の', '彼に', '其の', '此の', '迄']) expect(written.has(w)).toBe(false);
+    expect(words.some((t) => /[\u30a0-\u30ff]/.test(t.w))).toBe(false);
+  });
+
+  test('the translation travels with a finished test and survives a reload', () => {
+    const page = corpusExercise('19894')!;
+    const run = beginRun({
+      setId: 's',
+      setName: 'S',
+      kanji: ['脚'],
+      level: 'N1',
+      count: 1,
+      now: 5,
+      rng: () => 0,
+      exercises: [page],
+    });
+    const record = finishRun(run!, [page], 9);
+    expect(record.sentences[0]?.en).toBe('The footnotes are at the bottom of the page.');
+    const [back] = normalizeHistory(JSON.parse(JSON.stringify([record])));
+    expect(back?.sentences[0]?.en).toBe('The footnotes are at the bottom of the page.');
+    const [old] = normalizeHistory([{ ...record, sentences: [{ ...record.sentences[0], en: undefined }] }]);
+    expect(old?.sentences[0]).not.toHaveProperty('en');
+  });
+});
+
 describe('storage and backup', () => {
   const session = {
     kind: 'study' as const,
@@ -421,7 +483,76 @@ describe('how many sentences to offer', () => {
     [5, [3, 5]],
     [12, [3, 5, 8, 12]],
     [15, [3, 5, 8, 12, 15]],
+    [20, [3, 5, 8, 12, 20]],
+    [300, [3, 5, 8, 12, 20]],
   ])('%i available → %j', (available, choices) => {
     expect(countChoices(available)).toEqual(choices);
+  });
+});
+
+describe('choosing the sentences of a test', () => {
+  const pool = [gakusei, toshokan, ikimasu, water, mountain];
+  const kanji = setOf('学', '生', '図', '書', '館', '行', '水', '山');
+  const asked = (list: SentenceExercise[]) => list.map((e) => e.id).sort();
+  let seed = 1;
+  const rng = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+
+  test('a test covers the set before it asks a kanji twice', () => {
+    const twice = exercise('twice', [
+      { k: '学', h: 'がく' },
+      { k: '校', h: 'こう' },
+    ]);
+    const picked = pickSentences({
+      pool: [gakusei, twice, water],
+      count: 2,
+      setKanji: setOf('学', '水'),
+      level: 'N5',
+      rng,
+    });
+    expect(asked(picked)).toContain('water');
+  });
+
+  test('kanji that are due for review come first', () => {
+    const weight = (c: string) => (c === '水' || c === '山' ? 10 : 1);
+    for (let i = 0; i < 20; i++) {
+      const picked = pickSentences({ pool, count: 2, setKanji: kanji, level: 'N5', weight, rng });
+      expect(asked(picked)).toEqual(['mountain', 'water']);
+    }
+  });
+
+  test('two tests of the same set are not always the same test', () => {
+    const tree = exercise('tree', [{ k: '木', h: 'き' }]);
+    const fire = exercise('fire', [{ k: '火', h: 'ひ' }]);
+    const singles = [ikimasu, water, mountain, tree, fire];
+    const own = setOf('行', '水', '山', '木', '火');
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++)
+      seen.add(asked(pickSentences({ pool: singles, count: 2, setKanji: own, level: 'N5', rng })).join());
+    expect(seen.size).toBeGreaterThan(5);
+  });
+
+  test('asking for more than there is gives everything once', () => {
+    const picked = pickSentences({ pool, count: 99, setKanji: kanji, level: 'N5', rng });
+    expect(asked(picked)).toEqual(asked(pool));
+  });
+
+  test('due and missed kanji weigh most, then new ones, then ones not due yet', () => {
+    const w = practiceWeight({ due: [2, 10, 0], lapsed: [0, 9, 3], later: [3, 20, 0] }, 10);
+    expect(w('lapsed')).toBeGreaterThan(w('due'));
+    expect(w('due')).toBeGreaterThan(w('new'));
+    expect(w('new')).toBeGreaterThan(w('later'));
+  });
+
+  test('the pool holds several example sentences for one kanji, and a test finds them again by id', () => {
+    const list = practicePool(['脚'], 'N1');
+    expect(list.length).toBeGreaterThan(1);
+    for (const e of list) expect(exerciseById(e.id)).toEqual(e);
+    expect(exerciseById('mainichi-gakkou')?.id).toBe('mainichi-gakkou');
+    expect(exerciseById('cs-nothing')).toBeUndefined();
+    const run = beginRun({ setId: 's', setName: 'S', kanji: ['脚'], level: 'N1', count: 3, now: 1, rng });
+    expect(runExercises(run!).map((e) => e.id)).toEqual(run!.q.map((slot) => slot.id));
   });
 });

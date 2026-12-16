@@ -4,6 +4,31 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.5.0
+
+Sentence tests (still in beta):
+
+- Example sentences are rebuilt by `tools/build-corpus-sentences.mjs`. Each word carries its own meaning from
+  JMdict (the sense the Tatoeba index names, else the entry whose reading fits, a common entry first); before,
+  every word showed the translation of the whole sentence. The translation is kept as the sentence's `en`.
+- Katakana stays katakana in the text between words (ページ was ぺーじ). A word mixing katakana and kanji
+  (アメリカ人) is shown, not asked.
+- A particle the index writes onto a word (私{私の}, 丁寧{丁寧に}, 忙しい{忙しいん}) is split off. Grammar words
+  JMdict marks as usually kana (其の, 此の, 迄, 又, 為る) are shown in kana and not asked; nouns such as 豚 or 苺
+  still are. Ten kanji that only occurred in such words no longer have a sentence (2,249 kanji in all).
+- The punctuation of the original sentence is put back between the tokens.
+- Five sentences per kanji instead of two (7,491 sentences; the file is still loaded only when a sentence test
+  opens). `practicePool` holds them all, and `pickSentences` chooses a test: each pick favours set kanji not yet
+  asked, weighted by `practiceWeight` (due or overdue most, more per lapse, then new, then scheduled), with
+  random noise so two tests differ. At most 20 sentences a test (`MAX_TEST`).
+- A test finds its sentences by id (`exerciseById`, `runExercises`) instead of searching the pool.
+- The test screen, the result and Past tests show the sentence's English. `SentenceSnap.en` is a new optional
+  field, kept by `normalizeHistory`; older records have none. The ids of example sentences changed with the
+  rebuild, so an unfinished test from 2.4.0 may say a sentence is no longer in the app; finished tests keep
+  their own copy.
+- `sentenceIssues` accepts katakana, digits, full-width letters and 〜 in text tokens, and the unit tests now
+  check every example sentence.
+
 ## 2.4.0
 
 - The dictionary's word page has "Write its kanji" (or "Write 食" for one): the word's kanji in order, as a

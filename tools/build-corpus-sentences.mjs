@@ -8,6 +8,11 @@
 // A sentence is kept only when every word's reading is either written in that index or is the one
 // reading JMdict gives, and the result splits cleanly into kanji and okurigana. One-word lines are
 // left out. The output is src/data/corpus-sentences.json.
+//
+// Each word carries its own meaning from JMdict (the sense the index names, or the first), and the
+// sentence keeps its English translation alongside. Katakana stays katakana, so a loanword is not shown
+// in hiragana. A particle the index writes onto a word (私の, 彼に) is split off, so only the word is
+// asked, as in the sentences written for the app. The punctuation of the original sentence is kept.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -141,7 +146,24 @@ function applySurface(head, reading, shown) {
   return splitKnown(shown, full) ? full : null;
 }
 
-function loadDictReadings() {
+/** Parts of speech of grammar words: pronouns, particles, conjunctions, adverbs, する. Not nouns or verbs. */
+const GRAMMAR = new Set([
+  'adj-pn',
+  'prt',
+  'conj',
+  'aux',
+  'aux-v',
+  'aux-adj',
+  'cop',
+  'pn',
+  'int',
+  'adv',
+  'vs-i',
+  'vs-s',
+]);
+const grammar = (pos) => pos !== '' && pos.split(';').every((code) => GRAMMAR.has(code));
+
+function loadDict() {
   let text = '';
   for (let i = 0; i < 7; i++)
     text += readFileSync(join(ROOT, `src/assets/data/dict/${String(i).padStart(2, '0')}.txt`), 'utf8');
@@ -155,32 +177,94 @@ function loadDictReadings() {
     at += n;
     return slice.split('\n');
   };
-  take('index');
+  const index = take('index');
   const forms = take('forms');
   const readings = take('readings');
+  const glosses = take('glosses');
+  const details = take('details');
   const map = new Map();
+  const byForm = new Map();
+  const byId = new Map();
   const clean = (s) => toHira([...s].filter((ch) => ch.charCodeAt(0) > 4).join(''));
+  let id = 0;
   for (let i = 0; i < forms.length; i++) {
+    const line = index[i] ?? '';
+    if (!line) continue;
+    const [delta = '0', meta = ''] = line.split(' ');
+    id += Number(delta);
     const reads = (readings[i] ?? '').split('\t').map(clean).filter(Boolean);
     if (!reads.length) continue;
-    for (const form of forms[i].split('\t').map(clean).filter(Boolean)) {
+    const entry = {
+      id,
+      reads,
+      senses: (glosses[i] ?? '').split('\t'),
+      common: meta.includes('c'),
+      kana: meta.includes('k') && grammar((details[i] ?? '').split('\t')[0]?.split('\x1f')[0] ?? ''),
+    };
+    byId.set(id, entry);
+    const written = forms[i].split('\t').map(clean).filter(Boolean);
+    for (const form of written.length ? written : reads) {
+      if (!byForm.has(form)) byForm.set(form, []);
+      byForm.get(form).push(entry);
+    }
+    for (const form of written) {
       if (!map.has(form)) map.set(form, new Set());
       for (const r of reads) map.get(form).add(r);
     }
   }
-  return map;
+  return { readings: map, byForm, byId };
 }
 
-const dict = loadDictReadings();
+const { readings: dict, byForm, byId: entryById } = loadDict();
+
+/** A short gloss: the glosses of one sense, as many as fit in about 40 characters, and always the first. */
+function shortGloss(sense) {
+  const out = [];
+  for (const g of sense.split('; ')) {
+    const next = [...out, g].join('; ');
+    if (out.length && next.length > 40) break;
+    out.push(g);
+  }
+  return out.join('; ');
+}
+
+/**
+ * The meaning of a word as it is used in this sentence. The index names the JMdict entry (#id) or the
+ * sense ([02]) when the headword alone is ambiguous; otherwise the entry whose reading fits the word wins,
+ * a common entry before a rare one, and its first sense. A grammar word JMdict says is usually written in
+ * kana (其の, 此の, 迄, 為る) gets none: it is shown in kana and not asked. Nouns such as 豚 or 苺 are still
+ * asked, because a learner with that kanji in a set wants it.
+ */
+function meaningOf(token, reading) {
+  let entry = token.jmId ? entryById.get(token.jmId) : undefined;
+  if (!entry) {
+    const fits = (byForm.get(token.head) ?? []).filter((e) =>
+      e.reads.some((r) => applySurface(token.head, r, token.shown) === reading),
+    );
+    entry = fits.find((e) => e.common) ?? fits[0];
+  }
+  if (!entry) return '';
+  if (entry.kana) {
+    kanaWords++;
+    return '';
+  }
+  const sense = (token.sense && entry.senses[token.sense - 1]) || entry.senses[0] || '';
+  return shortGloss(sense);
+}
 
 function parseToken(raw) {
-  let text = raw.replace(/~+$/u, '').replace(/\(#\d+\)/gu, '');
+  let text = raw.replace(/~+$/u, '');
+  const idMatch = text.match(/\(#(\d+)\)/u);
+  const jmId = idMatch ? Number(idMatch[1]) : 0;
+  text = text.replace(/\(#\d+\)/gu, '');
   let surface = null;
   const brace = text.match(/\{([^}]*)\}$/u);
   if (brace) {
     surface = brace[1];
     text = text.slice(0, brace.index);
   }
+  const senseMatch = text.match(/\[(\d+)\]/u);
+  const sense = senseMatch ? Number(senseMatch[1]) : 0;
   text = text.replace(/\[\d+\]/gu, '');
   let reading = null;
   const paren = text.match(/\(([^)]*)\)$/u);
@@ -188,7 +272,80 @@ function parseToken(raw) {
     reading = toHira(paren[1]);
     text = text.slice(0, paren.index);
   }
-  return { head: text, reading, shown: surface ?? text };
+  return { head: text, reading, shown: surface ?? text, sense, jmId };
+}
+
+/** Particles and endings the index writes onto a word: 私{私の}, 丁寧{丁寧に}, 忙しい{忙しいん}. */
+const ATTACHED = new Set(
+  'の は が を に へ と も で や か な ね よ わ ぞ ん だ です には では とは にも でも へは とも のは のが のを のに のも ので から まで より'.split(
+    ' ',
+  ),
+);
+
+/** A word written with a particle on it becomes the word and the particle. */
+function splitAttached(token) {
+  const { head, shown } = token;
+  if (shown === head || !shown.startsWith(head) || ![...head].some((c) => KANJI.test(c))) return [token];
+  const rest = shown.slice(head.length);
+  if (!ATTACHED.has(toHira(rest))) return [token];
+  return [
+    { ...token, shown: head },
+    { head: rest, reading: null, shown: rest, sense: 0, jmId: 0 },
+  ];
+}
+
+/** How a word that is not asked is shown: its kanji in hiragana, its kana as written (katakana stays). */
+function asKana(parts, shown) {
+  const chars = [...shown];
+  let i = 0;
+  let out = '';
+  for (const part of parts) {
+    if (part.k) {
+      out += part.h;
+      i++;
+    } else {
+      for (let n = 0; n < part.h.length; n++) out += chars[i++] ?? '';
+    }
+  }
+  return out;
+}
+
+const PUNCT = new Map(
+  [...'。、？！「」『』（）・…']
+    .map((c) => [c, c])
+    .concat([
+      ['?', '？'],
+      ['!', '！'],
+      ['(', '（'],
+      [')', '）'],
+    ]),
+);
+
+/**
+ * Puts back the punctuation of the original sentence between the tokens. Null when the tokens do not line
+ * up with it.
+ */
+function withPunctuation(japanese, tokens, shownOf) {
+  const chars = [...japanese];
+  const out = [];
+  let p = 0;
+  const punct = () => {
+    let run = '';
+    while (p < chars.length && (PUNCT.has(chars[p]) || /\s/u.test(chars[p]))) {
+      if (PUNCT.has(chars[p])) run += PUNCT.get(chars[p]);
+      p++;
+    }
+    if (run) out.push({ kind: 'text', h: run });
+  };
+  for (let i = 0; i < tokens.length; i++) {
+    punct();
+    const shown = [...shownOf[i]];
+    if (toHira(chars.slice(p, p + shown.length).join('')) !== toHira(shown.join(''))) return null;
+    p += shown.length;
+    out.push(tokens[i]);
+  }
+  punct();
+  return p === chars.length ? out : null;
 }
 
 function wordReading(token) {
@@ -250,6 +407,9 @@ function splitParts(surface, reading) {
 
 const seenIds = new Set();
 let seen = 0;
+let unglossed = 0;
+let kanaWords = 0;
+let unaligned = 0;
 let japanese = null;
 let english = null;
 let japaneseId = '';
@@ -263,11 +423,13 @@ function keep(id, tokens, en, kanji) {
     const arr = best.get(c) ?? [];
     arr.push(entry);
     arr.sort((a, b) => a.len - b.len);
-    if (arr.length > 4) arr.length = 4;
+    if (arr.length > PER_KANJI) arr.length = PER_KANJI;
     best.set(c, arr);
   }
 }
 
+/** Sentences kept for each kanji, the shortest first. More than one, so a repeated test is not the same test. */
+const PER_KANJI = 5;
 const best = new Map();
 const rl = createInterface({ input: process.stdin });
 
@@ -282,7 +444,7 @@ for await (const line of rl) {
   }
   if (!line.startsWith('B: ') || !japanese || !japaneseId) continue;
   seen++;
-  const rawTokens = line.slice(3).trim().split(/\s+/u).map(parseToken);
+  const rawTokens = line.slice(3).trim().split(/\s+/u).map(parseToken).flatMap(splitAttached);
   const shown = rawTokens.map((token) => token.shown).join('');
   const normalize = (s) => toHira(s).replace(/[。、？！?!\s「」『』（）()]/gu, '');
   if (normalize(shown) !== normalize(japanese)) {
@@ -302,12 +464,14 @@ for await (const line of rl) {
     japanese = null;
     continue;
   }
-  const tokens = [];
+  const plain = [];
+  const shownOf = [];
   let failed = false;
   rawTokens.forEach((token, i) => {
     const reading = readings[i];
+    shownOf.push(token.shown);
     if (![...token.shown].some((c) => KANJI.test(c))) {
-      tokens.push({ kind: 'text', h: reading });
+      plain.push({ kind: 'text', h: token.shown });
       return;
     }
     const parts = splitParts(token.shown, reading);
@@ -321,12 +485,20 @@ for await (const line of rl) {
       failed = true;
       return;
     }
-    const practise = parts.every((p) => !p.k || owned.has(p.k));
-    if (!practise) tokens.push({ kind: 'text', h: reading });
-    else tokens.push({ kind: 'word', h, w, parts, m: english.slice(0, 120) });
+    // A word with katakana in it (アメリカ人) would have to be written in hiragana: it is shown, not asked.
+    const practise = parts.every((p) => !p.k || owned.has(p.k)) && !/[゠-ヿ]/u.test(token.shown);
+    const before = kanaWords;
+    const m = practise ? meaningOf(token, reading) : '';
+    const wasKana = kanaWords > before;
+    if (!m) {
+      if (practise && !wasKana) unglossed++;
+      plain.push({ kind: 'text', h: asKana(parts, token.shown) });
+    } else plain.push({ kind: 'word', h, w, parts, m });
   });
-  const words = tokens.filter((t) => t.kind === 'word');
-  if (!failed && words.length > 0 && tokens.some((t) => t.kind === 'text' && /[はをにでがもへとの]/.test(t.h))) {
+  const tokens = failed ? null : withPunctuation(japanese, plain, shownOf);
+  if (!failed && !tokens) unaligned++;
+  const words = tokens ? tokens.filter((t) => t.kind === 'word') : [];
+  if (tokens && words.length > 0 && tokens.some((t) => t.kind === 'text' && /[はをにでがもへとの]/.test(t.h))) {
     const kanji = new Set();
     for (const word of words) for (const part of word.parts) if (part.k) kanji.add(part.k);
     keep(japaneseId, tokens, english, kanji);
@@ -339,13 +511,13 @@ let covered = 0;
 for (const [, list] of best) {
   if (!list?.length) continue;
   covered++;
-  for (const entry of list.slice(0, 2)) chosen.set(entry.id, entry);
+  for (const entry of list) chosen.set(entry.id, entry);
 }
 
 const sentences = [...chosen.values()].map((entry) => [entry.id, entry.tokens, entry.en]);
 const index = {};
 for (const [c, list] of best) {
-  index[c] = list.slice(0, 2).map((entry) => entry.id);
+  index[c] = list.map((entry) => entry.id);
 }
 
 writeFileSync(join(ROOT, 'src/data/corpus-sentences.json'), JSON.stringify({ sentences, index }));
@@ -354,5 +526,8 @@ console.log(
     scanned: seen,
     stored: sentences.length,
     kanji: covered,
+    unglossed,
+    kanaWords,
+    unaligned,
   }),
 );
