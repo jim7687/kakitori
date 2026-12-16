@@ -7,6 +7,7 @@ import { LEVEL_OF } from '../../src/data/jlpt';
 import { SENTENCES, type SentenceExercise, type SentencePart } from '../../src/data/sentences';
 import { applyBackup, parseFile, snapshot, snapshotText } from '../../src/domain/backup';
 import {
+  askOnce,
   beginRun,
   classifyKanji,
   countChoices,
@@ -28,6 +29,7 @@ import {
   sentenceIssues,
   sentenceRecall,
   sentenceTolerance,
+  sentenceWritten,
   targetIndexes,
   troubledKanji,
   wordEligible,
@@ -303,7 +305,8 @@ describe('the sentence list', () => {
 });
 
 describe('the example sentences', () => {
-  const all = (corpusFile as unknown as { sentences: [string, SentenceExercise['tokens'], string][] }).sentences;
+  const all = (corpusFile as unknown as { sentences: [string, SentenceExercise['tokens'], string, string][] })
+    .sentences;
   const words = all.flatMap(([, tokens]) => tokens.flatMap((t) => (t.kind === 'word' ? [t] : [])));
 
   test('every example sentence is internally consistent and keeps its translation', () => {
@@ -554,5 +557,75 @@ describe('choosing the sentences of a test', () => {
     expect(exerciseById('cs-nothing')).toBeUndefined();
     const run = beginRun({ setId: 's', setName: 'S', kanji: ['脚'], level: 'N1', count: 3, now: 1, rng });
     expect(runExercises(run!).map((e) => e.id)).toEqual(run!.q.map((slot) => slot.id));
+  });
+});
+
+describe('words in phrases, word forms and the written sentence', () => {
+  const all = (corpusFile as unknown as { sentences: [string, SentenceExercise['tokens'], string, string][] })
+    .sentences;
+  const words = all.flatMap(([, tokens]) => tokens.flatMap((t) => (t.kind === 'word' ? [t] : [])));
+  const byJapanese = (text: string) => {
+    const found = all.find(([, , , ja]) => ja === text);
+    return found ? corpusExercise(found[0]) : undefined;
+  };
+
+  test('a set phrase is split at its particles, so no word to write holds a particle between kanji', () => {
+    for (const token of words) {
+      token.parts.forEach((part, i) => {
+        const between =
+          !part.k && token.parts.slice(0, i).some((p) => p.k) && token.parts.slice(i + 1).some((p) => p.k);
+        if (between) expect(['を', 'が', 'に', 'で', 'は', 'と', 'も', 'へ']).not.toContain(part.h);
+      });
+    }
+    const hangUp = byJapanese('彼は電話を切った。')!;
+    const asked = hangUp.tokens.flatMap((t) => (t.kind === 'word' ? [t.w] : []));
+    expect(asked).toEqual(['彼', '電話', '切った']);
+    const cut = hangUp.tokens.find((t) => t.kind === 'word' && t.w === '切った');
+    expect(cut?.kind === 'word' && cut.m).toMatch(/^in a phrase: to hang up/);
+  });
+
+  test('a meaning says when the word is not in its dictionary form', () => {
+    const sleepy = byJapanese('眠くないんですか。')!.tokens.find((t) => t.kind === 'word');
+    expect(sleepy?.kind === 'word' && sleepy.m).toMatch(/· not$/);
+    const busy = byJapanese('彼は忙しかった。')!.tokens.find((t) => t.kind === 'word' && t.w === '忙しかった');
+    expect(busy?.kind === 'word' && busy.m).toMatch(/· past$/);
+    for (const token of words)
+      if (/(なかった|ません|くない)$/.test(token.w) && token.w !== '構いません') expect(token.m).toMatch(/not/);
+  });
+
+  test('an example sentence keeps how it is written, and a prepared one is put together from its words', () => {
+    expect(sentenceWritten(byJapanese('彼は電話を切った。')!)).toBe('彼は電話を切った。');
+    const school = SENTENCES.find((item) => item.id === 'mainichi-gakkou')!;
+    expect(sentenceWritten(school)).toBe('毎日学校へ行きます。');
+  });
+
+  test('a word is asked the first time it comes up in a test, and every sentence still asks one', () => {
+    const he = (id: string, other: SentencePart[]): SentenceExercise => ({
+      id,
+      tokens: [
+        { kind: 'word', h: 'かれ', w: '彼', m: 'he', parts: [{ k: '彼', h: 'かれ' }] },
+        { kind: 'text', h: 'は' },
+        word(other),
+        { kind: 'text', h: '。' },
+      ],
+    });
+    const one = he('one', [{ k: '山', h: 'やま' }]);
+    const two = he('two', [{ k: '水', h: 'みず' }]);
+    const three = he('three', [{ k: '山', h: 'やま' }]);
+    const q = askOnce([one, two, three], setOf('山', '水'), 'N2');
+    expect(q).toEqual([
+      { id: 'one', targets: [0, 2] },
+      { id: 'two', targets: [2] },
+      { id: 'three', targets: [2] },
+    ]);
+  });
+
+  test('the written sentence travels with a finished test and survives a reload', () => {
+    const page = byJapanese('彼は電話を切った。')!;
+    const run = beginRun({ setId: 's', setName: 'S', kanji: ['切'], level: 'N3', count: 1, now: 5, exercises: [page] });
+    const record = finishRun(run!, [page], 9);
+    expect(record.sentences[0]?.ja).toBe('彼は電話を切った。');
+    const [back] = normalizeHistory(JSON.parse(JSON.stringify([record])));
+    expect(back?.sentences[0]?.ja).toBe('彼は電話を切った。');
   });
 });

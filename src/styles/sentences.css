@@ -55,6 +55,8 @@
   max-width: none;
   margin: 0 0 8px;
   font-size: clamp(1.2rem, 4.8vw, 1.6rem);
+  /* In line with the written sentence above it and the words below. */
+  text-align: start;
 }
 
 .st-read {
@@ -123,6 +125,13 @@
   font-size: 0.875rem;
   line-height: 1.4;
   text-align: center;
+}
+
+.st-written {
+  margin: 0;
+  font-family: var(--fk);
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 
 .st-done .st-en {

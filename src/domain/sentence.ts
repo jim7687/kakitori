@@ -85,6 +85,11 @@ export function targetIndexes(exercise: SentenceExercise, setKanji: ReadonlySet<
   return out;
 }
 
+/** The sentence as it is normally written: the original of an example sentence, or the words in kanji. */
+export function sentenceWritten(exercise: SentenceExercise): string {
+  return exercise.ja ?? exercise.tokens.map((token) => (token.kind === 'word' ? token.w : token.h)).join('');
+}
+
 export function sentenceHiragana(exercise: SentenceExercise): string {
   return exercise.tokens.map((token) => token.h).join('');
 }
@@ -496,11 +501,41 @@ export function beginRun(args: {
     setName: args.setName,
     level: args.level,
     kanji: [...args.kanji],
-    q: picked.map((exercise) => ({ id: exercise.id, targets: targetIndexes(exercise, setKanji, args.level) })),
+    q: askOnce(picked, setKanji, args.level),
     i: 0,
     words: {},
     t: args.now,
   };
+}
+
+/**
+ * The words each sentence of a test asks. A word is asked the first time it comes up in the test; later it
+ * stays in the sentence as text, so 彼 or 私 is not written again in every sentence. A sentence keeps at least
+ * one word, a set kanji first, so it is never empty.
+ */
+export function askOnce(
+  exercises: readonly SentenceExercise[],
+  setKanji: ReadonlySet<string>,
+  level: Level,
+): SentenceTestRun['q'] {
+  const asked = new Set<string>();
+  return exercises.map((exercise) => {
+    const all = targetIndexes(exercise, setKanji, level);
+    const written = (index: number): string => {
+      const token = exercise.tokens[index];
+      return isWord(token) ? token.w : '';
+    };
+    let targets = all.filter((index) => !asked.has(written(index)));
+    if (!targets.length) {
+      const fromSet = all.find((index) => {
+        const token = exercise.tokens[index];
+        return isWord(token) && token.parts.some((part) => part.k && setKanji.has(part.k));
+      });
+      targets = [fromSet ?? all[0]!];
+    }
+    for (const index of targets) asked.add(written(index));
+    return { id: exercise.id, targets };
+  });
 }
 
 /** The characters the learner will write, so their strokes can be loaded before the board opens. */
@@ -534,6 +569,7 @@ export function finishRun(
     sentences.push({
       id: exercise.id,
       ...(exercise.en ? { en: exercise.en } : {}),
+      ja: sentenceWritten(exercise),
       parts: exercise.tokens.map((token, index) => {
         if (!isWord(token) || !targets.has(index)) return { h: token.h };
         const grade = settleWord(token, run.words[wordKey(exercise.id, index)], setKanji, run.level);
@@ -708,7 +744,8 @@ export function normalizeHistory(raw: unknown): SentenceTestRecord[] {
       }
       if (!parts.length) continue;
       const en = typeof sentence.en === 'string' && sentence.en ? sentence.en.slice(0, 300) : '';
-      sentences.push(en ? { id: sentence.id, parts, en } : { id: sentence.id, parts });
+      const ja = typeof sentence.ja === 'string' && sentence.ja ? sentence.ja.slice(0, 300) : '';
+      sentences.push({ id: sentence.id, parts, ...(en ? { en } : {}), ...(ja ? { ja } : {}) });
     }
     if (!sentences.length || !isObj(item.score)) continue;
     const score = item.score;
