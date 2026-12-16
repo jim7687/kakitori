@@ -134,6 +134,8 @@ export interface SentenceSnap {
   parts: SentenceSnapPart[];
   /** The English translation of the sentence, when the app has one. Added in 2.5.0; older records have none. */
   en?: string;
+  /** The sentence as it is normally written, with its kanji. Added in 2.5.1; older records have none. */
+  ja?: string;
 }
 
 /** A finished sentence test. Kept so a later version can still show it after the sentence list changes. */

@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.1',
+    items: [
+      'In sentence tests, a phrase like 電話を切った is now separate words, so you never write a particle as part of a word.',
+      'A word’s meaning says when it is not in its dictionary form: 眠くない is “sleepy · not”, 忙しかった is “busy · past”.',
+      'A word is asked once per test, so you no longer write 彼 or 私 in every sentence.',
+      'The result shows each sentence as it is normally written, with its kanji, above the English.',
+    ],
+  },
+  {
     version: '2.5.0',
     items: [
       'Sentence tests show what each word means, not the whole sentence again, and the English of the sentence sits under it.',
