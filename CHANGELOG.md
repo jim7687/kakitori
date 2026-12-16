@@ -4,6 +4,21 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.5.1
+
+Sentence tests (still in beta):
+
+- A set phrase JMdict lists as one entry (電話を切った, 首を横に振った, 気が利く; 242 words) is split at its
+  particles in `tools/build-corpus-sentences.mjs`. A piece before the last has its own JMdict meaning when JMdict
+  has it as written; the last piece carries the phrase's meaning ("in a phrase: …").
+- A meaning names the form of a word that is not in its dictionary form, from its ending: not, past, polite,
+  te-form, doing, let’s, want to (`formNote`). 眠くない showed "sleepy" with no hint of the negation.
+- Each example sentence keeps its original Japanese (fourth field in `corpus-sentences.json`, about 350 KB more).
+  A finished test stores it as `SentenceSnap.ja` (new, optional, kept by `normalizeHistory`; prepared sentences
+  put it together from their words, `sentenceWritten`). The result shows it at the top of each sentence.
+- `askOnce`: a word is asked the first time it comes up in a test and is text after that, so 彼 or 私 (an earlier
+  level from N2 up) is not written in every sentence. A sentence always keeps one word, a set kanji first.
+
 ## 2.5.0
 
 Sentence tests (still in beta):
