@@ -2,6 +2,7 @@
 import { go } from '../../app/router';
 import { type Child, h } from '../../core/dom';
 import { S, save } from '../../core/store';
+import { dayNumber } from '../../core/time';
 import type { Level, StudySet } from '../../core/types';
 import { JLPT, LEVELS } from '../../data/jlpt';
 import { setTitle } from '../../data/sets';
@@ -11,6 +12,7 @@ import {
   countMatching,
   loadSentenceExamples,
   percent,
+  practiceWeight,
   sentenceExamplesReady,
 } from '../../domain/sentence';
 import { button, linkButton, note, row, rows, section, segmented } from '../../ui/kit';
@@ -52,6 +54,7 @@ export function sentencePanel(
       level,
       count: use,
       now: Date.now(),
+      weight: practiceWeight(S.srs, dayNumber()),
     });
     if (!run) return;
     S.stest = run;
@@ -117,7 +120,12 @@ export function sentencePanel(
       'Every sentence uses at least one kanji from this set. A few are written for the app; the rest are example sentences. A kanji with no real sentence yet is left out. Other words are underlined only when their kanji are from a lower level: N5 adds none, N4 adds N5, N3 adds N5 and N4, N2 adds those plus N3, and N1 adds those plus N2.',
     ),
     available
-      ? note(`${available === 1 ? '1 sentence uses' : `${available} sentences use`} kanji from this set at ${level}.`)
+      ? note(
+          `${available === 1 ? '1 sentence uses' : `${available} sentences use`} kanji from this set at ${level}.`,
+          available > 1
+            ? ' Each test picks from them, kanji due for review or missed before first, so the next test is a different one.'
+            : '',
+        )
       : note(
           'None of these kanji can be asked at this level yet. A word is left out when it also needs a kanji from the level you are on, or from a higher one. Try the next level up.',
         ),

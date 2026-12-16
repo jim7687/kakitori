@@ -34,6 +34,8 @@ export interface SentenceExercise {
   /** JLPT of the hardest kanji, as a hint for people extending the list. Scoring uses the app's own lists. */
   note?: Level;
   tokens: SentenceToken[];
+  /** The English translation of the whole sentence, when there is one (the example sentences have it). */
+  en?: string;
 }
 
 function word(parts: SentencePart[], m: string): SentenceToken {

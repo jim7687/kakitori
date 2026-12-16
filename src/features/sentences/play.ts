@@ -19,13 +19,14 @@ import { resample } from '../../domain/matcher';
 import {
   type CharInput,
   charactersOf,
+  exerciseById,
   finishRun,
   gradeWord,
   HISTORY_LIMIT,
   isWord,
   loadSentenceExamples,
-  practicePool,
   practiceText,
+  runExercises,
   sentenceRecall,
   sentenceTolerance,
   wordKey,
@@ -62,7 +63,7 @@ function remember(points: Point[], ok: boolean): SentenceStroke {
 function exerciseAt(run: SentenceTestRun): SentenceExercise | undefined {
   const id = run.q[run.i]?.id;
   if (!id) return undefined;
-  return practicePool(run.kanji, run.level).find((exercise) => exercise.id === id);
+  return exerciseById(id);
 }
 
 function visual(run: SentenceTestRun, exerciseId: string, index: number, current: number | null): WordVisual {
@@ -99,6 +100,8 @@ export function sentencePlayScreen(): ScreenResult {
   const line = h('div', { class: 'st-line', lang: 'ja' });
   // Read out when it changes: the meaning of the word that was just chosen.
   const gloss = h('p', { class: 'st-gloss', 'aria-live': 'polite' });
+  // The whole sentence in English. It gives the context that decides a homophone, and shows no kanji.
+  const english = h('p', { class: 'st-en' });
   const body = h('div', { class: 'p-body' });
   const closeBtn = iconButton('x', 'Close. The test is saved.', () => back(home));
   const backBtn = iconButton('left', 'Back to the sentence', () => showOverview());
@@ -203,6 +206,7 @@ export function sentencePlayScreen(): ScreenResult {
     }
     if (peek !== null && !targetsOf().includes(peek)) peek = null;
     gloss.textContent = meaningAt(peek);
+    english.textContent = exercise.en ?? '';
     paintLine(exercise);
     const targets = targetsOf();
     const done = targets.filter((index) => {
@@ -218,6 +222,7 @@ export function sentencePlayScreen(): ScreenResult {
           'div',
           { class: 'st-hero' },
           line,
+          exercise.en ? english : null,
           gloss,
           peekActions(exercise),
           note('Point at a word to see what it means, then write it. Skip a word and you can come back to it.'),
@@ -274,7 +279,7 @@ export function sentencePlayScreen(): ScreenResult {
   }
 
   function finish(): void {
-    const record = finishRun(run, practicePool(run.kanji, run.level), Date.now());
+    const record = finishRun(run, runExercises(run), Date.now());
     const rest = (S.shist ?? []).filter((item) => item.id !== record.id);
     S.shist = [record, ...rest].slice(0, HISTORY_LIMIT);
     // Writing a word from memory is recall: it moves the review schedule and counts for today and the streak.
@@ -601,7 +606,7 @@ export function sentencePlayScreen(): ScreenResult {
   }
 
   function openWithStrokes(): void {
-    const text = practiceText(run, practicePool(run.kanji, run.level));
+    const text = practiceText(run, runExercises(run));
     if (!text || strokesReady([text])) {
       showOverview();
       return;
