@@ -132,6 +132,8 @@ export interface SentenceSnapPart {
 export interface SentenceSnap {
   id: string;
   parts: SentenceSnapPart[];
+  /** The English translation of the sentence, when the app has one. Added in 2.5.0; older records have none. */
+  en?: string;
 }
 
 /** A finished sentence test. Kept so a later version can still show it after the sentence list changes. */

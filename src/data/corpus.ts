@@ -12,7 +12,7 @@ interface CorpusFile {
   index: Record<string, string[]>;
 }
 
-let byId: Map<string, SentenceToken[]> | null = null;
+let byId: Map<string, { tokens: SentenceToken[]; en: string }> | null = null;
 let index: Record<string, string[]> | null = null;
 let loading: Promise<void> | null = null;
 
@@ -24,7 +24,7 @@ export function loadCorpus(): Promise<void> {
   loading ??= import('./corpus-sentences.json')
     .then((mod) => {
       const data = mod.default as unknown as CorpusFile;
-      byId = new Map(data.sentences.map(([id, tokens]) => [id, tokens]));
+      byId = new Map(data.sentences.map(([id, tokens, en]) => [id, { tokens, en }]));
       index = data.index;
     })
     .catch((error) => {
@@ -35,12 +35,12 @@ export function loadCorpus(): Promise<void> {
 }
 
 export function corpusExercise(id: string): SentenceExercise | undefined {
-  const tokens = byId?.get(id);
-  if (!tokens) return undefined;
-  return { id: `cs${id}`, tokens };
+  const found = byId?.get(id);
+  if (!found) return undefined;
+  return found.en ? { id: `cs${id}`, tokens: found.tokens, en: found.en } : { id: `cs${id}`, tokens: found.tokens };
 }
 
-/** Up to two sentence ids that contain this kanji. Empty until {@link loadCorpus} has finished. */
+/** Up to five sentence ids that contain this kanji, the shortest first. Empty until {@link loadCorpus} has finished. */
 export function corpusIds(kanji: string): readonly string[] {
   return index?.[kanji] ?? [];
 }

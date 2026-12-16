@@ -16,6 +16,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.0',
+    items: [
+      'Sentence tests show what each word means, not the whole sentence again, and the English of the sentence sits under it.',
+      'Sentences keep their punctuation, and words like ページ stay in katakana.',
+      'You write only the word: a particle such as の in 私の is no longer part of it, and words usually written in kana, such as その, are not asked in kanji.',
+      'Each sentence test is a new one: there are more sentences to pick from, and the kanji due for review or missed before come first.',
+    ],
+  },
+  {
     version: '2.4.0',
     items: [
       'Write your own note on a kanji, a story or a hint that helps you remember it, on its page. It shows again when you learn and write that kanji.',
