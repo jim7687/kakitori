@@ -23,6 +23,13 @@ your device.
 
 Works on phones, tablets (with a stylus too) and desktop browsers, in light and dark.
 
+## Documentation
+
+- [User guide](docs/user-guide.md): how to use the app, step by step.
+- [Feature specification](docs/feature-spec.md): what each feature does, its rules and its known limits.
+- [Technical documentation](docs/technical.md): how the app is built, its data and its formats.
+- [Google Drive sync](docs/google-drive-sync.md): how sync works and how to set it up.
+
 ## Development
 
 ```sh

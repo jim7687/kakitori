@@ -39,7 +39,7 @@ public/               manifest, icons, iOS launch images, third-party licences
 tests/unit/           unit tests; tests/fixtures/legacy/ holds what 1.8.3 returned for the same inputs
 tests/e2e/            end-to-end tests (Android, iPhone and desktop profiles)
 tools/                scripts that generate or check files in this repository
-docs/                 Google Drive sync
+docs/                 user guide, feature specification, technical documentation, Google Drive sync
 ```
 
 - Screens are functions that build DOM with `h()` from `src/core/dom.ts`. Each address is one line in
@@ -52,6 +52,8 @@ docs/                 Google Drive sync
 - The tests compare with 1.8.3 (`tests/fixtures/legacy/`) except where 2.x differs on purpose: a stroke that
   matches nothing gets a hint (`tests/unit/matcher.test.ts`), and only writing from memory moves a kanji
   already on the review schedule (`src/domain/srs.ts`).
+- A change to how a feature behaves also updates its rule in `docs/feature-spec.md`, and `docs/user-guide.md` when a
+  learner would notice.
 
 ## What must not change
 
