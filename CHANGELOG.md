@@ -4,6 +4,17 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.5.4
+
+- `cfg.goal` is restored from files and codes when it is one of `GOALS`. It was always written, but `cleanConfig` did
+  not list it, so files and codes made by 2.4.0 to 2.5.3 now bring it back too.
+- A full code carries `notes`, as the optional key `n` of the packed form. Earlier versions ignore it. The lite form
+  leaves notes out, and notes count towards the 900 characters of a QR code.
+- `shist` stays out of codes: it holds the strokes that were drawn, and a full history makes a code of well over 100,000
+  characters. When there is any, the QR screen, Copy backup code and the iPhone install steps say that only a backup
+  file includes it. The QR screen no longer says "everything".
+- The unit tests move every field a backup carries to an empty device, by file and by code.
+
 ## 2.5.3
 
 - Home suggests saving a backup file once 10 sessions have no copy (`src/domain/backup-reminder.ts`): never backed up,

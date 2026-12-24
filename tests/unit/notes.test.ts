@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { NOTE_MAX, repairState } from '../../src/core/store';
-import { applyBackup, pack, parseFile, snapshotText } from '../../src/domain/backup';
+import { applyBackup, makeCode, parseFile, readCode, snapshotText } from '../../src/domain/backup';
 import { mergeSync, syncData } from '../../src/domain/sync';
 import { loadKanjiData } from './helpers/data';
 
@@ -29,13 +29,16 @@ describe('notes on kanji', () => {
     expect(mergeSync(base, local, remote).notes).toEqual({ 休: 'a person resting by a tree', 木: 'tree', 本: 'book' });
   });
 
-  test('a backup file carries them and adds them on import; the packed code leaves them out', () => {
+  test('a backup file and a full code carry them and add them on import; the lite code leaves them out', async () => {
     const from = repairState({ notes: { 休: 'rest' } });
     const file = parseFile(snapshotText(from));
     expect(file.notes).toEqual({ 休: 'rest' });
     const into = repairState({ notes: { 日: 'sun' } });
     applyBackup(into, file, () => true);
     expect(into.notes).toEqual({ 日: 'sun', 休: 'rest' });
-    expect(JSON.stringify(pack(from, false))).not.toContain('rest');
+    const other = repairState({ notes: { 日: 'sun' } });
+    applyBackup(other, await readCode(await makeCode(from)), () => true);
+    expect(other.notes).toEqual({ 日: 'sun', 休: 'rest' });
+    expect((await readCode(await makeCode(from, true))).notes).toBeUndefined();
   });
 });

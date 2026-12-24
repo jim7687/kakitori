@@ -2,7 +2,18 @@
 // page never scrolls or overflows, fields do not pull the view in, Back does what Back does in a native app.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { emptyState, expect, openApp, ready, STEP_BY_STEP, seed, someProgress, test, visit } from './support/app';
+import {
+  emptyState,
+  expect,
+  openApp,
+  pastTest,
+  ready,
+  STEP_BY_STEP,
+  seed,
+  someProgress,
+  test,
+  visit,
+} from './support/app';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 const scroller = (page: Page) => page.locator('.screen').last();
@@ -578,7 +589,7 @@ test('a first visit explains itself', async ({ page, site }) => {
 
 test('Install on an iPhone shows the three taps, and takes the progress along', async ({ page, site }, testInfo) => {
   test.skip(testInfo.project.name !== 'iphone', 'an iPhone browser');
-  await seed(page, someProgress());
+  await seed(page, { ...someProgress(), shist: [pastTest] });
   await openApp(page, site);
   const card = page.locator('.install');
   await expect(card).toContainText('Install Kakitori');
@@ -586,6 +597,7 @@ test('Install on an iPhone shows the three taps, and takes the progress along', 
   const sheet = page.getByRole('dialog', { name: 'Install Kakitori' });
   // The installed app starts empty on iOS, so the first step is to take the progress along.
   await expect(sheet.getByRole('button', { name: 'Copy backup code' })).toBeVisible();
+  await expect(sheet).toContainText('Past sentence tests are not in the code');
   await expect(sheet.getByRole('img', { name: 'the Share button' })).toBeVisible();
   await expect(sheet).toContainText('Add to Home Screen');
   await sheet.getByRole('button', { name: 'Close' }).click();

@@ -69,6 +69,16 @@ async function copyText(text: Promise<string>): Promise<boolean> {
 /** Puts the full backup code on the clipboard. Call it directly from a tap. */
 export const copyBackupCode = (): Promise<boolean> => copyText(makeCode(S));
 
+/**
+ * What to say wherever a code is offered: past sentence tests hold the strokes that were drawn, which is too much
+ * for a code, so only a file has them. Empty when there are none to lose.
+ */
+export const codeLeavesOut = (): string =>
+  S.shist?.length ? 'Past sentence tests are not in the code. Only a backup file includes them.' : '';
+
+/** Sentences put together, without the empty ones. */
+const say = (...sentences: string[]): string => sentences.filter(Boolean).join(' ');
+
 /** The last backup file saved on this device, kept with the device's own facts; null when there is none. */
 export function lastBackup(): { at: number; sessions: number } | null {
   const at = Number(deviceFact('backupAt')) || 0;
@@ -151,9 +161,12 @@ export function backupScreen(): Screen {
     box.value = await code;
     shown.replaceChildren(h('div', { class: 'codebox' }, box));
     if (!copied) box.select();
-    saved.textContent = copied
-      ? 'Code copied. Paste it into Kakitori on your other device.'
-      : 'Select the code above, copy it, and paste it into Kakitori on your other device.';
+    saved.textContent = say(
+      copied
+        ? 'Code copied. Paste it into Kakitori on your other device.'
+        : 'Select the code above, copy it, and paste it into Kakitori on your other device.',
+      codeLeavesOut(),
+    );
   };
   const lead = (name: Parameters<typeof icon>[0]): HTMLElement => h('span', { class: 'row-icon' }, icon(name, 22));
   return {
@@ -235,7 +248,10 @@ export function qrScreen(): Screen {
           el,
           h('h2', { class: 'lead' }, 'Too large for a QR code'),
           note(
-            'Your backup is too big to fit in one QR code that is easy to scan. Use the text code or a backup file to move it.',
+            say(
+              'Your backup is too big to fit in one QR code that is easy to scan. Use the text code or a backup file to move it.',
+              codeLeavesOut(),
+            ),
           ),
           h('div', { class: 'btns' }, button('Back', { variant: 'primary', onclick: () => back(HOME) })),
         );
@@ -273,9 +289,12 @@ export function qrScreen(): Screen {
           ),
         ),
         note(
-          result.lite
-            ? 'This QR code carries your sets, review schedule, streak and completion ticks. Your detailed results and settings did not fit. Use the text code or a backup file to move everything.'
-            : 'This QR code carries everything: sets, results, review schedule, streak and settings.',
+          say(
+            result.lite
+              ? `This QR code carries your sets, review schedule, streak and completion ticks. Your ${S.notes ? 'detailed results, settings and notes' : 'detailed results and settings'} did not fit. Use the text code or a backup file to move them too.`
+              : 'This QR code carries your sets, results, review schedule, streak, notes and settings.',
+            codeLeavesOut(),
+          ),
         ),
       );
     },
