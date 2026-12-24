@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { readDict } from './dict-file.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const rows = JSON.parse(readFileSync(join(ROOT, 'src/assets/data/kanji.json'), 'utf8'));
@@ -169,24 +170,7 @@ const GRAMMAR = new Set([
 const grammar = (pos) => pos !== '' && pos.split(';').every((code) => GRAMMAR.has(code));
 
 function loadDict() {
-  let text = '';
-  for (let i = 0; i < 7; i++)
-    text += readFileSync(join(ROOT, `src/assets/data/dict/${String(i).padStart(2, '0')}.txt`), 'utf8');
-  const nl = text.indexOf('\n');
-  const header = JSON.parse(text.slice(0, nl));
-  const body = Buffer.from(text.slice(nl + 1));
-  let at = 0;
-  const take = (name) => {
-    const n = header.sections[name];
-    const slice = body.subarray(at, at + n).toString('utf8');
-    at += n;
-    return slice.split('\n');
-  };
-  const index = take('index');
-  const forms = take('forms');
-  const readings = take('readings');
-  const glosses = take('glosses');
-  const details = take('details');
+  const { index, forms, readings, glosses, details } = readDict().sections;
   const map = new Map();
   const byForm = new Map();
   const byId = new Map();

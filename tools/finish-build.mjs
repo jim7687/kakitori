@@ -72,8 +72,8 @@ const size = (list) => {
   for (const file of list) {
     const bytes = readFileSync(join(dist, file));
     raw += bytes.length;
-    // Fonts and images are compressed already; the server sends them as they are.
-    gzip += /\.(woff2|png)$/.test(file) ? bytes.length : gzipSync(bytes, { level: 9 }).length;
+    // Fonts, images and the dictionary are compressed already; the server sends them as they are.
+    gzip += /\.(woff2|png|bin)$/.test(file) ? bytes.length : gzipSync(bytes, { level: 9 }).length;
   }
   return { raw, gzip };
 };

@@ -16,6 +16,12 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.2',
+    items: [
+      'Kakitori takes about 13 MB less space on your device. The dictionary is the same and still works offline.',
+    ],
+  },
+  {
     version: '2.5.1',
     items: [
       'In sentence tests, a phrase like 電話を切った is now separate words, so you never write a particle as part of a word.',

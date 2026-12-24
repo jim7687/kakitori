@@ -101,7 +101,7 @@ All of these are committed. Change the script and run it; never edit its output 
 | Command | What it writes |
 | --- | --- |
 | `npm run data:validate` | Nothing. Checks the data files against each other and against 1.8.3. |
-| `npm run dict -- --download` | `src/assets/data/dict/` and `src/data/dict-info.json`: the dictionary, from today's JMdict. Words keep their ids. |
+| `npm run dict -- --download` | `src/assets/data/dict/` and `src/data/dict-info.json`: the dictionary, compressed, from today's JMdict. Words keep their ids. |
 | `gzip -dc .cache/examples/examples.utf.gz \| node tools/build-corpus-sentences.mjs` | `src/data/corpus-sentences.json`: the example sentences for sentence tests (see the script's header). |
 | `npm run icons` | `public/icons/`, `public/apple-touch-icon.png`, `public/favicon.*`, from `src/assets/img/mark.svg`. |
 | `npm run fonts` | `src/assets/fonts/` and `src/styles/fonts.css`: subsets of Shippori Mincho and Zen Kaku Gothic New. |
