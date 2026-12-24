@@ -12,6 +12,7 @@ import { findSet, lastSet, REVIEW_ID } from '../data/sets';
 import { nextReview, reviewSummary } from '../domain/srs';
 import { currentStreak, daily, dailyGoal, streakDoneToday } from '../domain/streak';
 import { button, linkButton, note, progressBar, row, rows, storageWarning, textLink, tile } from '../ui/kit';
+import { backupCard } from './backup-card';
 import { installCard } from './install';
 import { newSetForm, sampleSetButton, setRow } from './sets-common';
 import { reconnectNote } from './sync-settings';
@@ -276,6 +277,7 @@ export function homeScreen(): Screen {
   const el = h('div', { class: 'home' });
   const installing = installCard();
   const reconnect = reconnectNote();
+  const backup = backupCard([installing.el, reconnect.el]);
   const render = () => {
     const now = new Date();
     el.replaceChildren(
@@ -301,6 +303,7 @@ export function homeScreen(): Screen {
       firstVisit() ? howItWorks() : '',
       reconnect.el,
       installing.el,
+      backup.el,
       todayBlock(now),
       setsBlock(),
       h(
@@ -320,6 +323,7 @@ export function homeScreen(): Screen {
     dispose: () => {
       installing.stop();
       reconnect.stop();
+      backup.stop();
     },
     actions: [
       h(
