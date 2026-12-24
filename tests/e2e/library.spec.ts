@@ -213,7 +213,7 @@ test('the dictionary suggests nothing to someone who has not studied anything ye
 test('the first time over a poor connection, the dictionary says how far it is', async ({ page, site }) => {
   await seed(page, emptyState());
   // Three of its seven parts arrive at once; the other four take their time.
-  site.slow(/assets\/0[3-6]-[^/]*\.txt$/, 1500);
+  site.slow(/assets\/0[3-6]-[^/]*\.bin$/, 1500);
   await openApp(page, site, '/dict?t=words');
   await page.getByRole('searchbox').fill('mizu');
   const status = page.locator('#dict-panel [role=status]');

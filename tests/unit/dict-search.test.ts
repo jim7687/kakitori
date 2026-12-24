@@ -1,4 +1,6 @@
+import { gzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
+import info from '../../src/data/dict-info.json';
 import { toHiragana } from '../../src/data/kana';
 import {
   type Dict,
@@ -9,6 +11,7 @@ import {
   isKanaWord,
   labelText,
   openDict,
+  unpackPart,
 } from '../../src/domain/dict-data';
 import { dictSearch, wordsWith } from '../../src/domain/dict-search';
 import { toKanaAll } from '../../src/domain/romaji';
@@ -18,6 +21,7 @@ import {
   formsOf,
   legacyRow,
   loadDictFile,
+  loadDictParts,
   loadLegacyWords,
   packDict,
   unpackDict,
@@ -398,6 +402,33 @@ function oneByOne(entries: (Plain | null)[], query: string): { total: number; li
   return { total: results.length, list: results.map((x) => x[3]) };
 }
 
+describe('unpacking a part', () => {
+  const text = new Uint8Array(Buffer.from('水\tみず\n'.repeat(20_000)));
+  const stream = (bytes: Uint8Array) => new Blob([new Uint8Array(bytes)]).stream();
+
+  test('puts it in its place and reports every byte', async () => {
+    const file = new Uint8Array(text.length + 2);
+    let reported = 0;
+    await unpackPart(stream(gzipSync(text)), file.subarray(1, -1), (bytes) => {
+      reported += bytes;
+    });
+    expect(Buffer.from(file.subarray(1, -1)).equals(text)).toBe(true);
+    expect([file[0], file.at(-1)]).toEqual([0, 0]);
+    expect(reported).toBe(text.length);
+  });
+
+  test('refuses a part that is not whole or not the one expected', async () => {
+    const packed = gzipSync(text);
+    const damaged = Uint8Array.from(packed);
+    damaged[damaged.length - 6]! ^= 0xff; // in the checksum
+    await expect(unpackPart(stream(packed), new Uint8Array(text.length - 1))).rejects.toThrow('longer');
+    await expect(unpackPart(stream(packed), new Uint8Array(text.length + 1))).rejects.toThrow('shorter');
+    await expect(unpackPart(stream(packed.subarray(0, -20)), new Uint8Array(text.length))).rejects.toThrow();
+    await expect(unpackPart(stream(damaged), new Uint8Array(text.length))).rejects.toThrow();
+    await expect(unpackPart(stream(text), new Uint8Array(text.length))).rejects.toThrow();
+  });
+});
+
 describe('the dictionary the app ships', () => {
   let file: Uint8Array;
   let dict: Dict;
@@ -406,6 +437,19 @@ describe('the dictionary the app ships', () => {
     file = loadDictFile();
     dict = openDict(file);
     rows = unpackDict(file);
+  });
+
+  test('unpacks in the app to the sizes the app expects', async () => {
+    const parts = loadDictParts();
+    expect(parts.length).toBe(info.parts.length);
+    const unpacked = new Uint8Array(info.parts.reduce((sum, size) => sum + size, 0));
+    let from = 0;
+    for (const [n, part] of parts.entries()) {
+      const to = from + info.parts[n]!;
+      await unpackPart(new Blob([part]).stream(), unpacked.subarray(from, to));
+      from = to;
+    }
+    expect(Buffer.from(unpacked).equals(file)).toBe(true);
   });
 
   test('is the whole of JMdict', () => {

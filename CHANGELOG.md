@@ -4,6 +4,18 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.5.2
+
+- The dictionary is stored compressed: `src/assets/data/dict/NN.bin` (gzip) instead of `NN.txt`. The precache holds
+  7.0 MB of it instead of 20.2 MB. The first download is about the same, since the server already compressed the
+  text. The unpacked bytes are those of 2.5.1, so search, results and links to words do not change.
+- The dictionary worker unpacks each part into its place as it arrives (`unpackPart`, `DecompressionStream`).
+  Memory use once it is open is the same; progress still counts unpacked bytes, and the last figure before the
+  connection stalls is now always shown. gzip's checksum now also catches a damaged part.
+- The files end in `.bin`, not `.gz`: some servers send `.gz` with `Content-Encoding: gzip`, and the browser would
+  unpack it first.
+- `tools/build-corpus-sentences.mjs` reads the dictionary through `tools/dict-file.mjs`.
+
 ## 2.5.1
 
 Sentence tests (still in beta):

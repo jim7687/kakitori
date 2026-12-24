@@ -1,7 +1,8 @@
-// Reads the dictionary the app ships (src/assets/data/dict/NN.txt), for the tools that check it or need to
+// Reads the dictionary the app ships (src/assets/data/dict/NN.bin), for the tools that check it or need to
 // know what is in it. tools/build-dict.mjs writes the file and describes its layout.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { ROOT } from './root.mjs';
 
 export const DICT_DIR = join(ROOT, 'src/assets/data/dict');
@@ -14,9 +15,9 @@ export const DICT_DIR = join(ROOT, 'src/assets/data/dict');
  */
 export function readDict() {
   const parts = readdirSync(DICT_DIR)
-    .filter((name) => name.endsWith('.txt'))
+    .filter((name) => name.endsWith('.bin'))
     .sort();
-  const file = Buffer.concat(parts.map((name) => readFileSync(join(DICT_DIR, name))));
+  const file = Buffer.concat(parts.map((name) => gunzipSync(readFileSync(join(DICT_DIR, name)))));
   const end = file.indexOf(10);
   const header = JSON.parse(file.subarray(0, end).toString('utf8'));
   let at = end + 1;

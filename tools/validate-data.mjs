@@ -87,7 +87,7 @@ for (const [from, to] of [
   }
 }
 
-// --- dict/NN.txt: one line per entry in each of five sections (tools/build-dict.mjs describes them)
+// --- dict/NN.bin: one line per entry in each of five sections (tools/build-dict.mjs describes them)
 const dict = readDict();
 const { index, forms, readings, glosses, details } = dict.sections;
 if (dict.header.format !== 1) fail(`dictionary: format ${dict.header.format}`);

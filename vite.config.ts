@@ -71,7 +71,7 @@ export default defineConfig({
       // public/manifest.webmanifest is hand-written: its `id` must stay exactly "./" for installed apps.
       manifest: false,
       injectManifest: {
-        globPatterns: ['**/*.{html,js,css,json,woff2,png,svg,webmanifest,txt}'],
+        globPatterns: ['**/*.{html,js,css,json,woff2,png,svg,webmanifest,txt,bin}'],
         // Glyphs for kanji outside the JLPT lists are fetched when first shown; iOS reads its launch images
         // once, when the app is added to the Home Screen.
         globIgnores: ['**/sm-x-*.woff2', 'splash/**'],

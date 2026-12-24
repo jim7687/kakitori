@@ -1,13 +1,13 @@
-// The dictionary lives here, off the main thread: 19 MB of text are read once, and a search looks through
-// all of it, neither of which should ever stall a tap.
-import { type Dict, dictWord, indexOfLink, openDict } from '../domain/dict-data';
+// The dictionary lives here, off the main thread: 19 MB of text are unpacked once, and a search looks
+// through all of it, neither of which should ever stall a tap.
+import { type Dict, dictWord, indexOfLink, openDict, unpackPart } from '../domain/dict-data';
 import { dictSearch, wordsWith } from '../domain/dict-search';
 import info from './dict-info.json';
 import type { DictProgress, DictRequest, DictResponse } from './dict-protocol';
 
-/** The file is shipped in parts (tools/build-dict.mjs); their names sort into the order they go together. */
+/** The file is shipped in compressed parts (tools/build-dict.mjs); their names sort into the order they go together. */
 const parts = Object.entries(
-  import.meta.glob<string>('../assets/data/dict/*.txt', { query: '?url', import: 'default', eager: true }),
+  import.meta.glob<string>('../assets/data/dict/*.bin', { query: '?url', import: 'default', eager: true }),
 )
   .sort(([a], [b]) => (a < b ? -1 : 1))
   .map(([, url]) => url);
@@ -15,29 +15,10 @@ const parts = Object.entries(
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let dict: Promise<Dict> | null = null;
 
-/**
- * Reads one part straight into its place in the file, telling `arrived` about every piece that comes in.
- * The sizes of the parts are known beforehand, so the file is never held twice.
- */
 async function read(url: string, into: Uint8Array, arrived: (bytes: number) => void): Promise<void> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`dictionary: HTTP ${response.status}`);
-  let at = 0;
-  const take = (piece: Uint8Array): void => {
-    if (at + piece.length > into.length) throw new Error('dictionary: a part is longer than it should be');
-    into.set(piece, at);
-    at += piece.length;
-    arrived(piece.length);
-  };
-  const reader = response.body?.getReader();
-  if (reader) {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      take(value);
-    }
-  } else take(new Uint8Array(await response.arrayBuffer()));
-  if (at !== into.length) throw new Error('dictionary: a part is shorter than it should be');
+  if (!response.ok || !response.body) throw new Error(`dictionary: HTTP ${response.status}`);
+  await unpackPart(response.body, into, arrived);
 }
 
 function load(): Promise<Dict> {
@@ -47,13 +28,20 @@ function load(): Promise<Dict> {
     const total = sizes.reduce((sum, size) => sum + size, 0);
     const file = new Uint8Array(total);
     let done = 0;
-    let told = 0;
+    let timer = 0;
+    const tell = (): void => {
+      timer = 0;
+      scope.postMessage({ op: 'progress', done, total } satisfies DictProgress);
+    };
+    // A few times a second is as often as anyone can read a number. The last figure before a pause is always
+    // told, so a connection that stalls shows how far it got.
     const arrived = (bytes: number): void => {
       done += bytes;
-      // A few times a second is as often as anyone can read a number.
-      if (done < total && Date.now() - told < 150) return;
-      told = Date.now();
-      scope.postMessage({ op: 'progress', done, total } satisfies DictProgress);
+      if (done < total) timer ||= scope.setTimeout(tell, 150);
+      else {
+        scope.clearTimeout(timer);
+        tell();
+      }
     };
     let from = 0;
     await Promise.all(

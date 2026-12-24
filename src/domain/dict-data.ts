@@ -174,7 +174,29 @@ export function firstLength(text: string, from: number): number {
   return text.charCodeAt(end) === SEARCH_ONLY ? 0 : end - from;
 }
 
-/** Opens the dictionary file (its parts joined in order). */
+/**
+ * Unpacks one part of the file (gzip, as it is shipped) straight into its place, telling `arrived` about every
+ * piece. The unpacked sizes are known beforehand, so the file is never held twice.
+ */
+export async function unpackPart(
+  packed: ReadableStream<Uint8Array<ArrayBuffer>>,
+  into: Uint8Array,
+  arrived: (bytes: number) => void = () => {},
+): Promise<void> {
+  const reader = packed.pipeThrough(new DecompressionStream('gzip')).getReader();
+  let at = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (at + value.length > into.length) throw problem('a part is longer than it should be');
+    into.set(value, at);
+    at += value.length;
+    arrived(value.length);
+  }
+  if (at !== into.length) throw problem('a part is shorter than it should be');
+}
+
+/** Opens the dictionary file (its parts unpacked and joined in order). */
 export function openDict(file: Uint8Array): Dict {
   const decoder = new TextDecoder();
   const headerEnd = file.indexOf(10);

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import type { StorageLike } from '../../../src/core/store';
 import { type KanjiRow, setKanjiData } from '../../../src/data/kanji';
 import { resetSearchIndex } from '../../../src/domain/search';
@@ -82,14 +83,17 @@ export function packDict(rows: DictRow[], labels: Record<string, string> = {}): 
   return new Uint8Array(Buffer.concat([Buffer.from(`${JSON.stringify(header)}\n`), ...Object.values(sections)]));
 }
 
-/** The dictionary the app ships: its parts, joined. */
-export function loadDictFile(): Uint8Array {
+/** The parts of the dictionary as the app ships them, compressed. */
+export function loadDictParts(): Uint8Array<ArrayBuffer>[] {
   const folder = new URL('../../../src/assets/data/dict/', import.meta.url);
-  const parts = readdirSync(folder)
-    .filter((name) => name.endsWith('.txt'))
-    .sort();
-  return new Uint8Array(Buffer.concat(parts.map((name) => readFileSync(new URL(name, folder)))));
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.bin'))
+    .sort()
+    .map((name) => new Uint8Array(readFileSync(new URL(name, folder))));
 }
+
+/** The dictionary the app ships: its parts, unpacked and joined. */
+export const loadDictFile = (): Uint8Array => new Uint8Array(Buffer.concat(loadDictParts().map((p) => gunzipSync(p))));
 
 /** The entries of a dictionary file as rows, without going through the code under test. */
 export function unpackDict(file: Uint8Array): DictRow[] {

@@ -3,8 +3,8 @@
 //   node tools/build-dict.mjs --download      fetch today's JMdict_e.gz first (about 11 MB)
 //   node tools/build-dict.mjs [JMdict_e.gz]   use a file that is already there (default: .cache/jmdict/)
 //
-// It writes src/assets/data/dict/NN.txt, and src/data/dict-info.json: the date and the number of words for
-// the screens that name them, and the size of each part for the code that loads them. The output is
+// It writes src/assets/data/dict/NN.bin, and src/data/dict-info.json: the date and the number of words for
+// the screens that name them, and the unpacked size of each part for the code that loads them. The output is
 // committed, so this only runs when the dictionary is to be brought up to date. JMdict is CC BY-SA 4.0; the
 // app credits it under Settings, About.
 //
@@ -31,7 +31,10 @@
 //               \x1f antonyms. Codes and words are joined with ";", and `labels` says what each code means.
 //               Empty fields at the end are left out.
 //
-// For the download the file is cut into parts of about 3 MB, at line ends. Joined again they are the file.
+// The file is shipped in parts of about 3 MB, cut at line ends, each compressed with gzip. Unpacked and joined
+// they are the file. They stay compressed on the device, where they would take 19 MB as text, and are unpacked
+// when the dictionary is opened. They are not called .gz because some servers (Vite's among them) announce such
+// a file as "Content-Encoding: gzip", and the browser would unpack it before the app does.
 // The reader is src/domain/dict-data.ts.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -485,8 +488,9 @@ for (let n = 0; n < count; n++) {
   // Cut after the line that crosses the mark.
   const to = n === count - 1 ? whole.length : whole.indexOf(10, Math.round(((n + 1) * whole.length) / count)) + 1;
   const part = whole.subarray(from, to);
-  writeFileSync(join(OUT, `${String(n).padStart(2, '0')}.txt`), part);
-  zipped += gzipSync(part, { level: 9 }).length;
+  const packed = gzipSync(part, { level: 9 });
+  writeFileSync(join(OUT, `${String(n).padStart(2, '0')}.bin`), packed);
+  zipped += packed.length;
   parts.push(part.length);
   from = to;
 }
@@ -500,6 +504,6 @@ console.log(
     `words      ${placed.size} (${kept} of them where Kakitori 1.x had them; ${gone} of 1.x are gone from JMdict)`,
     ...SECTIONS.map((name, n) => `${name.padEnd(10)} ${mb(sections[n].length)}`),
     `labels     ${Object.keys(labels).length}`,
-    `in all     ${mb(whole.length)} in ${readdirSync(OUT).length} parts, about ${mb(zipped)} over the wire`,
+    `in all     ${mb(whole.length)} in ${readdirSync(OUT).length} parts, ${mb(zipped)} compressed`,
   ].join('\n'),
 );
