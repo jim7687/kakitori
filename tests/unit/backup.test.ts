@@ -1,7 +1,7 @@
 import { inflateRawSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { initStore, S } from '../../src/core/store';
-import type { AppState, Config } from '../../src/core/types';
+import type { AppState, Config, SentenceTestRecord } from '../../src/core/types';
 import { isKanji } from '../../src/data/kanji';
 import { findSet } from '../../src/data/sets';
 import {
@@ -19,6 +19,7 @@ import {
   snapshot,
   snapshotText,
 } from '../../src/domain/backup';
+import { GOALS } from '../../src/domain/streak';
 import { clone, fixture, loadKanjiData, MemoryStorage } from './helpers/data';
 
 interface Recorded {
@@ -291,7 +292,170 @@ describe('a backup is untrusted input', () => {
   });
 });
 
+describe('a full round trip to an empty device', () => {
+  const score = { correct: 1, incorrect: 0, unanswered: 0, total: 1 };
+  const none = { correct: 0, incorrect: 0, unanswered: 0, total: 0 };
+  const history: SentenceTestRecord[] = [
+    {
+      id: 'st1',
+      t: 1_790_000_000_000,
+      setId: 'own',
+      setName: 'Chapter 1',
+      level: 'N5',
+      score: {
+        set: score,
+        prior: none,
+        overall: score,
+        wordsCorrect: 1,
+        wordsAnswered: 1,
+        okuriganaMisses: 0,
+        skippedWords: 0,
+        wrongKanji: [],
+      },
+      sentences: [
+        {
+          id: 'x1',
+          parts: [
+            {
+              h: 'ひ',
+              word: {
+                status: 'answered',
+                h: 'ひ',
+                expected: '日',
+                shown: '日',
+                wordOk: true,
+                okuriganaMiss: false,
+                chars: [
+                  {
+                    c: '日',
+                    kind: 'kanji',
+                    result: 'correct',
+                    cat: 'set',
+                    ink: [
+                      {
+                        ok: true,
+                        pts: [
+                          [10, 12],
+                          [11, 80],
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ];
+  /** Every field a backup is meant to carry, with settings that all differ from the defaults. */
+  const full = {
+    v: 1,
+    sets: [{ id: 'own', name: 'Chapter 1', kanji: ['日', '本'] }],
+    stats: {
+      own: { sessions: 2, attempts: 9, fails: 1, time: 60000, k: { 日: [5, 0, 5], 本: [4, 1, 2] } },
+      'kana-h-13': { sessions: 1, attempts: 2, fails: 0, time: 9000, k: { きゃ: [2, 0, 2] } },
+    },
+    srs: { 日: [3, 20800, 1], 本: [1, 20790, 0] },
+    seen: { 日: 1, 山: 1 },
+    jdone: { 'jlpt-N5-1': 1 },
+    kdone: { 'kana-h-0': { w: 1, q: 1 } },
+    session: null,
+    shist: history,
+    notes: { 日: 'the sun, “with a line”', 本: 'a tree with its root marked\n木 + 一' },
+    streak: { d: '2026-12-23', n: 12 },
+    last: 'own',
+    cfg: {
+      theme: 'dark',
+      op: 0.4,
+      tpl: false,
+      hint: false,
+      tol: 24,
+      mode: 'recall',
+      shuffle: true,
+      missed: true,
+      autoHint: false,
+      autoNext: false,
+      repeatPerfect: true,
+      kdir: 'r2k',
+      dtab: 'kanji',
+      kscript: 'k',
+      pickTab: 'jlpt',
+      fs: 2,
+      haptics: false,
+      supporter: true,
+      goal: 50,
+    },
+  };
+
+  /** What an empty device holds after importing `backup`. */
+  const moved = (backup: Backup): AppState => {
+    load({});
+    applyBackup(S, backup, (id) => !!findSet(id));
+    return clone(S);
+  };
+
+  test('a file brings back everything', () => {
+    load(full);
+    const text = snapshotText(S);
+    expect(moved(parseFile(text))).toMatchObject(full);
+  });
+
+  test('a full code brings back everything except past sentence tests', async () => {
+    load(full);
+    const code = await makeCode(S);
+    const { shist: _, ...rest } = full;
+    const got = moved(await readCode(code));
+    expect(got).toMatchObject(rest);
+    expect(got.shist).toBeUndefined();
+  });
+
+  test('the lite code leaves out results, settings, introduced kanji and notes', async () => {
+    load(full);
+    const b = await readCode(await makeCode(S, true));
+    expect(b).toMatchObject({ sets: full.sets, srs: full.srs, streak: full.streak, stats: {}, seen: {}, cfg: null });
+    expect(b.notes).toBeUndefined();
+  });
+
+  test('notes are one more key in the packed form; the rest is what earlier versions read', () => {
+    load(full);
+    const { n, ...rest } = pack(S, false);
+    expect(n).toEqual(full.notes);
+    delete S.notes;
+    expect(pack(S, false)).toEqual(rest);
+    expect(pack(S, false)).not.toHaveProperty('n');
+  });
+
+  test('the daily goal: every choice is accepted, anything else is left out and the device keeps its own', () => {
+    const goalOf = (goal: unknown) => parseFile(JSON.stringify({ app: 'kakitori', v: 2, sets: [], cfg: { goal } })).cfg;
+    for (const goal of GOALS) expect(goalOf(goal)).toEqual({ goal });
+    for (const goal of [0, 15, -10, '20', null, [20], 1e9]) expect(goalOf(goal)).toEqual({});
+    load({ cfg: { goal: 30 } });
+    applyBackup(S, { ...parseFile('{"app":"kakitori","v":2,"sets":[]}'), cfg: goalOf(15) }, () => false);
+    expect(S.cfg.goal).toBe(30);
+  });
+
+  test('notes in a code are checked like those in a file', async () => {
+    const packed = { v: 3, s: [], n: { 日: '  sun ', 日本: 'two', 本: 7, 木: ' ' } };
+    const code = (o: unknown) => `KK30.${Buffer.from(JSON.stringify(o)).toString('base64url')}`;
+    expect((await readCode(code(packed))).notes).toEqual({ 日: 'sun' });
+    for (const n of ['text', 5, null, ['a']])
+      expect((await readCode(code({ v: 3, s: [], n }))).notes?.日).toBeUndefined();
+  });
+});
+
 describe('QR codes', () => {
+  test('notes that do not fit make the QR code lite', async () => {
+    load({ notes: { 日: 'sun' } });
+    expect((await makeQrCode(S))?.lite).toBe(false);
+    let seed = 7;
+    const noise = () =>
+      Array.from({ length: 480 }, () => (seed = (seed * 48271) % 2147483647) % 36).map((x) => x.toString(36));
+    load({ notes: { 日: noise().join(''), 本: noise().join(''), 山: noise().join('') } });
+    expect((await makeQrCode(S))?.lite).toBe(true);
+  });
+
   test('a small backup fits whole, a large one falls back to lite, a huge one does not fit', async () => {
     load(legacy.backups.find((b) => b.name === 'rich')!.state);
     const small = await makeQrCode(S);

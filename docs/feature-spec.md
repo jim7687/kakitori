@@ -291,10 +291,13 @@ okurigana together.
   | Own sets, review schedule, streak, ticks | ✓ | ✓ | ✓ |
   | Results per set | ✓ | ✓ | If they fit |
   | Introduced kanji | ✓ | ✓ | If they fit |
-  | Settings, except the daily goal | ✓ | ✓ | If they fit |
-  | Notes on kanji | ✓ | – | – |
+  | Settings, with the daily goal | ✓ | ✓ | If they fit |
+  | Notes on kanji | ✓ | ✓ | If they fit |
   | Past sentence tests | ✓ | – | – |
-  | Daily goal, today's tally, open session or test | – | – | – |
+  | Today's tally, open session or test | – | – | – |
+
+  Past sentence tests hold the strokes that were drawn, too much for a code. When the device has any, the QR screen,
+  *Copy backup code* and the iPhone install steps say that only a file includes them.
 
 - **BACKUP-3** A QR code holds at most 900 characters. When everything does not fit it carries the first row only and
   says so; when that does not fit either, there is no QR code.
@@ -359,8 +362,8 @@ Where the app does less than someone might expect. These are observations, not d
 
 | Limit | Rule |
 | --- | --- |
-| The daily goal is not restored from any backup, although a file contains it. | BACKUP-2 |
-| Text and QR codes leave out notes and past sentence tests. The QR screen still says a full code carries "everything", and moving to the installed app on iPhone uses a code. | BACKUP-2, APP-2 |
+| Text and QR codes leave out past sentence tests, also when a code is used to move to the installed app on iPhone. The app says so and points to the backup file. | BACKUP-2, APP-2 |
+| Codes made before 2.5.4 have no notes in them, and versions before 2.5.4 ignore the notes and the daily goal in a new one. | BACKUP-2, BACKUP-6 |
 | One missed stroke counts as much as forgetting the whole kanji: two boxes down. | REVIEW-3 |
 | A session closed near its end and then discarded counts for nothing. | SESSION-5 |
 | A JLPT group is ticked after a single quiz or tracing session. | SET-3 |

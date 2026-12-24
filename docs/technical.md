@@ -143,8 +143,8 @@ later version's fields therefore survive an older version writing the object.
 
 **Adding a field:** make it optional in `types.ts`, repair it in `repairState`, then decide about each way data leaves
 the device: `snapshot`, `pack` and `cleanBackup` in `src/domain/backup.ts`, and `mergeSync` in `src/domain/sync.ts`. A
-setting also needs `repairConfig` and `cleanConfig`. The last one is easy to miss: `cfg.goal` is missing from it, so a
-backup does not restore the daily goal.
+setting also needs `repairConfig` and `cleanConfig`. The last one is easy to miss: without it a backup contains the
+setting but does not restore it. Add the field to the full round trip in `tests/unit/backup.test.ts` as well.
 
 **Built-in ids** (`jlpt-N5-1`, `kana-h-0`) are computed from the order of the data. Reordering that data would attach
 progress to the wrong group. Three ids are generated and never stored as sets: `review`, `lookup`, `kanamix`.
@@ -230,10 +230,15 @@ Links carry the JMdict id. The first 33,501 entries keep the order of 1.x (`tool
 | File v1 | `{ app: 'kakitori', v: 1, sets, stats }`, read only |
 | File v2 | The same with `t`, `srs`, `seen`, `cfg`, `streak`, `last`, `jdone`, `kdone`, and `shist` and `notes` when there are any |
 | Code `KK2` | A v2 file as text, read only |
-| Code `KK3` | A packed form with short keys (`pack`), without `shist` and `notes` |
+| Code `KK3` | A packed form with short keys (`pack`), with `notes` as `n` since 2.5.4, without `shist` |
 
 A code is `KK<format><compressed>.<base64url>`, compressed with raw DEFLATE where the browser can. The QR code carries
-a `KK3` code of at most 900 characters, and falls back to a "lite" form without `seen`, `cfg` and `stats`.
+a `KK3` code of at most 900 characters, and falls back to a "lite" form without `seen`, `cfg`, `stats` and `notes`.
+
+A new key in the packed form must be optional: earlier versions ignore keys they do not know. `shist` stays out because
+of its size. It holds the strokes that were drawn, and a full history of 20 tests makes a code of well over 100,000
+characters. It is not packed without the strokes either: `applyBackup` keeps the device's record when two have the same
+id and time, so a file imported later could not bring the strokes back.
 
 `cleanBackup` rebuilds everything it reads from known-good parts. `applyBackup` then merges it into the state.
 

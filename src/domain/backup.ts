@@ -4,10 +4,13 @@
 //   file v1   {app:'kakitori', v:1, sets, stats}
 //   file v2   {app:'kakitori', v:2, t, sets, stats, srs, seen, cfg, streak, last, jdone, kdone}
 //             shist (finished sentence tests) is optional and only present when there are any
-//             notes (the learner's notes on kanji, 2.4) is optional too; the packed form leaves them out
+//             notes (the learner's notes on kanji, 2.4) is optional too
 //   code      KK<format><compressed>.<base64url>   format 2 = a file object, 3 = the packed form below;
 //             compressed 1 = raw DEFLATE of the UTF-8 JSON, 0 = plain
-//   packed    {v:3, s, r, g, l, e, j, d, c, t}; the "lite" variant for QR codes leaves out e, c and t
+//   packed    {v:3, s, r, g, l, e, j, d, c, t, n}; the "lite" variant for QR codes leaves out e, c, t and n
+//             n (notes, 2.5.4) is only present when there are any; earlier versions ignore it
+//             shist is never packed: it holds the strokes that were drawn, and a full history makes a code of
+//             well over 100,000 characters. The screens that offer a code say so.
 //
 // Everything read from a backup is untrusted: it is checked and rebuilt field by field before use.
 import { cleanNote, dict, TOLERANCES } from '../core/store';
@@ -25,6 +28,7 @@ import { JLPT_SETS } from '../data/jlpt';
 import { KANA, KANA_SETS } from '../data/kana';
 import { isKanji } from '../data/kanji';
 import { HISTORY_LIMIT, normalizeHistory } from './sentence';
+import { GOALS } from './streak';
 
 /** Longest code that still makes a QR code a phone camera reads easily. */
 export const QR_MAX = 900;
@@ -127,6 +131,8 @@ interface Packed {
   d?: AppState['kdone'];
   c?: Config;
   t?: PackedStats[];
+  /** Notes on kanji (2.5.4). Versions that do not know this key ignore it. */
+  n?: Record<string, string>;
 }
 
 const isOneChar = (key: string): boolean => [...key].length === 1;
@@ -161,6 +167,7 @@ export function pack(S: AppState, lite: boolean): Packed {
       const columns = [keys.map((c) => k[c]![0]), keys.map((c) => k[c]![1]), keys.map((c) => k[c]![2])] as const;
       return keys.every(isOneChar) ? [id, rest, keys.join(''), ...columns] : [id, rest, '', ...columns, keys];
     });
+    if (S.notes && Object.keys(S.notes).length) o.n = S.notes;
   }
   return o;
 }
@@ -256,6 +263,7 @@ function unpack(o: Record<string, unknown>): Record<string, unknown> {
     cfg: o.c,
     streak: g ? { d: g[0], n: g[1] } : null,
     last: o.l,
+    notes: o.n,
   };
 }
 
@@ -324,6 +332,7 @@ function cleanConfig(x: unknown): Partial<Config> | null {
   if (x.kscript === 'h' || x.kscript === 'k') out.kscript = x.kscript;
   if (x.pickTab === 'mine' || x.pickTab === 'jlpt') out.pickTab = x.pickTab;
   if (typeof x.fs === 'number' && Number.isInteger(x.fs) && x.fs >= -1 && x.fs <= 3) out.fs = x.fs;
+  if (GOALS.includes(x.goal as (typeof GOALS)[number])) out.goal = x.goal as number;
   return out;
 }
 

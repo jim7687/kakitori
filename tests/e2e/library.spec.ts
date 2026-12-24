@@ -7,6 +7,7 @@ import {
   emptyState,
   expect,
   openApp,
+  pastTest,
   ready,
   STEP_BY_STEP,
   seed,
@@ -319,8 +320,13 @@ test('the dictionary: kanji by level, stroke count and list; a kanji page leads 
   await expect(page.locator('.kcard-glyph')).toHaveText('火');
 });
 
-test('a backup code carries everything to another device', async ({ page, site, browser }) => {
-  await seed(page, someProgress());
+test('a backup code carries progress, notes and the daily goal to another device', async ({ page, site, browser }) => {
+  const progress = someProgress();
+  await seed(page, {
+    ...progress,
+    notes: { 日: 'the sun' },
+    cfg: { ...(progress.cfg as Record<string, unknown>), goal: 50 },
+  });
   await openApp(page, site, '/settings/backup');
   await page.getByRole('button', { name: /Copy backup code/ }).click();
   const code = await page.locator('textarea.code').inputValue();
@@ -351,6 +357,8 @@ test('a backup code carries everything to another device', async ({ page, site, 
     expect(state.sets.map((s: { name: string }) => s.name).sort()).toEqual(['Already here', 'School words']);
     expect(state.stats.own1).toMatchObject({ sessions: 1, attempts: 12, fails: 2 });
     expect(state.stats.own1.k).toEqual({ 日: [3, 0, 3], 本: [3, 1, 2] });
+    expect(state.notes).toEqual({ 日: 'the sun' });
+    expect(state.cfg.goal).toBe(50);
     // Back from the confirmation does not offer the import again.
     await device.goBack();
     await expect(device.getByRole('heading', { name: 'Import this backup?' })).toHaveCount(0);
@@ -391,7 +399,7 @@ test('a backup file is saved, and opens again', async ({ page, site, isMobile })
   await expect(page.getByText('That file isn’t a Kakitori backup.')).toBeVisible();
 });
 
-test('the QR code carries everything, or the essentials, or says it is too much', async ({ page, site }) => {
+test('the QR code carries all it can, or the essentials, or says it is too much', async ({ page, site }) => {
   const lists = JSON.parse(readFileSync(join(ROOT, 'src/data/jlpt-lists.json'), 'utf8')) as Record<string, string>;
   const pool = [...(lists.N3 ?? ''), ...(lists.N2 ?? ''), ...(lists.N1 ?? '')];
   const show = async (state: Record<string, unknown>): Promise<void> => {
@@ -403,7 +411,16 @@ test('the QR code carries everything, or the essentials, or says it is too much'
   await seed(page, someProgress());
   await openApp(page, site, '/settings/backup/qr');
   await expect(page.locator('.qr svg')).toBeVisible();
-  await expect(page.getByText(/This QR code carries everything/)).toBeVisible();
+  await expect(page.getByText(/carries your sets, results, review schedule, streak, notes and settings/)).toBeVisible();
+  await expect(page.getByText(/Past sentence tests/)).toHaveCount(0);
+
+  // Past sentence tests are never in a code, and every place that offers one says so.
+  await show({ ...someProgress(), shist: [pastTest] });
+  await expect(page.getByText(/Past sentence tests are not in the code/)).toBeVisible();
+  await visit(page, '/settings/backup');
+  await page.getByRole('button', { name: /Copy backup code/ }).click();
+  await expect(page.getByText(/Past sentence tests are not in the code/)).toBeVisible();
+  await visit(page, '/settings/backup/qr');
 
   // Detailed results for hundreds of kanji do not fit; the sets and the schedule still do.
   const results = Object.fromEntries(pool.slice(0, 400).map((c, i) => [c, [i + 3, i % 3, i % 4]]));

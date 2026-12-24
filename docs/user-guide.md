@@ -44,7 +44,7 @@ Installed, Kakitori opens full screen like any other app.
 3. Open Kakitori from the Home Screen. To bring your progress over, go to **Settings → Backup and transfer → Open
    backup file**.
 
-The app also offers a backup *code* for this, which is quicker but leaves out your kanji notes and past sentence tests.
+The app also offers a backup *code* for this, which is quicker but leaves out your past sentence tests.
 
 On an iPhone it is worth installing even if you like the browser: Safari can delete the data of a website you have not
 opened for seven days.
@@ -166,9 +166,9 @@ permission lasts an hour, so now and then you will need to tap **Reconnect**. Wh
 
 | Way | Good for | Leaves out |
 | --- | --- | --- |
-| **Backup file** | Everything important | The daily goal |
-| **Text code** | A quick copy and paste | The daily goal, notes, past sentence tests |
-| **QR code** | Two devices side by side | The same as the code. With a lot of progress also detailed results and settings; the screen tells you. |
+| **Backup file** | Everything important | Nothing but today's count |
+| **Text code** | A quick copy and paste | Past sentence tests |
+| **QR code** | Two devices side by side | The same as the code. With a lot of progress or long notes, also detailed results, settings and notes; the screen tells you. |
 
 Nothing carries over a session you have open, so finish it first.
 

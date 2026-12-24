@@ -158,3 +158,14 @@ export function someProgress(): Record<string, unknown> {
     cfg: STEP_BY_STEP,
   };
 }
+
+/** One finished sentence test, as the app stores it. */
+export const pastTest = {
+  id: 'st1',
+  t: 1_790_000_000_000,
+  setId: 'own1',
+  setName: 'School words',
+  level: 'N5',
+  score: {},
+  sentences: [{ id: 'x1', parts: [{ h: 'ひ' }] }],
+};

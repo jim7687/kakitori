@@ -10,7 +10,7 @@ import { icon } from '../core/icons';
 import { S } from '../core/store';
 import { button, status } from '../ui/kit';
 import { openSheet } from '../ui/sheet';
-import { copyBackupCode } from './backup';
+import { codeLeavesOut, copyBackupCode } from './backup';
 
 /** "Not now" keeps the card on Home away for this long. */
 const LATER_MS = 14 * 24 * 60 * 60 * 1000;
@@ -26,6 +26,7 @@ function iosSteps(): Child {
   const safari = iosBrowser() === 'safari';
   const message = status();
   const carry = hasProgress();
+  const leavesOut = codeLeavesOut();
   return h(
     'ol',
     { class: 'howto' },
@@ -35,6 +36,9 @@ function iosSteps(): Child {
           {},
           h('b', {}, 'Copy your backup code.'),
           ' On iPhone and iPad the installed app keeps its own data and starts empty.',
+          leavesOut
+            ? ` ${leavesOut} To keep them, save one in Settings, Backup and transfer, and open it in the installed app instead.`
+            : '',
           h(
             'div',
             { class: 'btns' },

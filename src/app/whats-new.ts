@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.4',
+    items: [
+      'Backups bring back your daily goal. Before, it was saved in them but not restored.',
+      'The backup code now includes your notes on kanji, and so does the QR code when they fit.',
+      'Past sentence tests are too large for a code. Where that matters, Kakitori now says so and points to the backup file, which has them.',
+    ],
+  },
+  {
     version: '2.5.3',
     items: [
       'After a good amount of practice without a copy, Home suggests saving a backup file. “Not now” puts it away for two weeks, and it stays away while you sync with Google Drive.',
