@@ -603,3 +603,49 @@ test('reset progress waits three seconds, then starts over', async ({ page, site
   // A first visit records the version it started on, and nothing else.
   expect(JSON.parse(left.ui ?? '{}')).toEqual({ version: VERSION });
 });
+
+test('Home suggests a backup file once there is much to lose, and “Not now” is remembered', async ({ page, site }) => {
+  const state = someProgress() as { stats: { own1: { sessions: number } } };
+  state.stats.own1.sessions = 12;
+  // The install card is put away: only one card asks for something at a time (the last step checks that).
+  await seed(page, state, { version: VERSION, installLater: Date.now() + 86_400_000 });
+  await openApp(page, site);
+  const card = page.locator('.card', { hasText: 'Keep a copy of your progress' });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('.greet-title')).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  // Two weeks later it is back; saving the file settles it, and Backup and transfer knows the date.
+  const forget = (name: string) =>
+    page.evaluate((key) => {
+      const facts = JSON.parse(localStorage.getItem('kk2.ui') ?? '{}');
+      delete facts[key];
+      localStorage.setItem('kk2.ui', JSON.stringify(facts));
+    }, name);
+  await forget('backupLater');
+  await page.reload();
+  const download = page.waitForEvent('download');
+  await card.getByRole('button', { name: 'Save backup file' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^kakitori-backup-.*\.json$/);
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await expect(page.locator('.greet-title')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await visit(page, '/settings/backup');
+  await expect(page.getByText(/^Last backup file: \d+ \w+ \d{4}\.$/)).toBeVisible();
+});
+
+test('the backup suggestion waits while the install card shows', async ({ page, site }, testInfo) => {
+  test.skip(testInfo.project.name !== 'iphone', 'the browser that always offers the install card');
+  const state = someProgress() as { stats: { own1: { sessions: number } } };
+  state.stats.own1.sessions = 12;
+  await seed(page, state);
+  await openApp(page, site);
+  await expect(page.getByText('Install Kakitori')).toBeVisible();
+  await expect(page.getByText('Keep a copy of your progress')).toHaveCount(0);
+});

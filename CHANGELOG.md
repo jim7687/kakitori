@@ -4,6 +4,15 @@ What changed in each release, for people working on Kakitori. The short list sho
 `src/app/whats-new.ts`. For a release, add a section at the top of this file and an entry at the top of that
 one. Do not put release notes in `README.md`.
 
+## 2.5.3
+
+- Home suggests saving a backup file once 10 sessions have no copy (`src/domain/backup-reminder.ts`): never backed up,
+  or the last file is 14 days old or more. Not after a sync in the last 14 days, not while the install or reconnect
+  card shows, and not for 14 days after "Not now".
+- Saving a file, from the card or from Backup and transfer, is remembered on the device (`backupAt`, `backupSessions`,
+  `backupLater` in `kk2.ui`). Codes and QR codes do not count: nothing says they were kept. Stored progress is unchanged.
+- Backup and transfer shows the date of the last file.
+
 ## 2.5.2
 
 - The dictionary is stored compressed: `src/assets/data/dict/NN.bin` (gzip) instead of `NN.txt`. The precache holds

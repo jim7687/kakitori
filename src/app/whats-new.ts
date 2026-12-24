@@ -16,6 +16,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.5.3',
+    items: [
+      'After a good amount of practice without a copy, Home suggests saving a backup file. “Not now” puts it away for two weeks, and it stays away while you sync with Google Drive.',
+      'Backup and transfer shows when you last saved a backup file.',
+    ],
+  },
+  {
     version: '2.5.2',
     items: [
       'Kakitori takes about 13 MB less space on your device. The dictionary is the same and still works offline.',

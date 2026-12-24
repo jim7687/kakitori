@@ -3,6 +3,7 @@ import { back, backTo, go } from '../app/router';
 import type { Screen, ScreenContext, ScreenResult } from '../app/screen';
 import { applyTheme } from '../app/theme';
 import { toast } from '../app/toast';
+import { deviceFact, setDeviceFact } from '../core/device';
 import { fill, h, plural, svg } from '../core/dom';
 import { icon } from '../core/icons';
 import { S, save } from '../core/store';
@@ -21,6 +22,7 @@ import {
   readPasted,
   snapshotText,
 } from '../domain/backup';
+import { sessionsDone } from '../domain/backup-reminder';
 import { button, linkButton, note, row, rows, section, skeleton, stat, status, storageWarning } from '../ui/kit';
 
 const HOME = '/settings/backup';
@@ -67,6 +69,34 @@ async function copyText(text: Promise<string>): Promise<boolean> {
 /** Puts the full backup code on the clipboard. Call it directly from a tap. */
 export const copyBackupCode = (): Promise<boolean> => copyText(makeCode(S));
 
+/** The last backup file saved on this device, kept with the device's own facts; null when there is none. */
+export function lastBackup(): { at: number; sessions: number } | null {
+  const at = Number(deviceFact('backupAt')) || 0;
+  if (!at) return null;
+  // Deleting a set takes its sessions away; what is practised after that still counts as new.
+  const sessions = Math.min(Number(deviceFact('backupSessions')) || 0, sessionsDone(S.stats));
+  if (sessions !== deviceFact('backupSessions')) setDeviceFact('backupSessions', sessions);
+  return { at, sessions };
+}
+
+/** "3 December 2026" */
+export const backupDate = (at: number): string =>
+  new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/**
+ * Saves a backup file and remembers when. Only a file counts as a backup: a code on the clipboard is gone with
+ * the next copy. Returns what to say, or '' when the share sheet was closed without saving.
+ */
+export async function saveBackupFile(): Promise<string> {
+  const sessions = sessionsDone(S.stats);
+  const said = await saveFile();
+  if (said) {
+    setDeviceFact('backupAt', Date.now());
+    setDeviceFact('backupSessions', sessions);
+  }
+  return said;
+}
+
 /** Hands the backup file to the share sheet on touch devices, and downloads it elsewhere. */
 async function saveFile(): Promise<string> {
   const name = `kakitori-backup-${dateKey()}.json`;
@@ -91,6 +121,13 @@ export function backupScreen(): Screen {
   const saved = status();
   const message = status();
   const shown = h('div', { class: 'stackv' });
+  const last = note();
+  const showLast = (): void => {
+    const backup = lastBackup();
+    last.hidden = !backup;
+    if (backup) last.textContent = `Last backup file: ${backupDate(backup.at)}.`;
+  };
+  showLast();
   const file = h('input', {
     type: 'file',
     accept: '.json,application/json',
@@ -145,7 +182,8 @@ export function backupScreen(): Screen {
           }),
           row({
             onclick: async () => {
-              saved.textContent = await saveFile();
+              saved.textContent = await saveBackupFile();
+              showLast();
             },
             lead: lead('download'),
             title: 'Save backup file',
@@ -155,6 +193,7 @@ export function backupScreen(): Screen {
         ),
         shown,
         saved,
+        last,
       ),
       section(
         'Restore from a backup',
