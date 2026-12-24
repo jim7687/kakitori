@@ -18,14 +18,16 @@ all their devices.
 - **Merging.** `src/domain/sync.ts`, tested in `tests/unit/sync.test.ts`. Each device keeps the synced data as
   it was after its last sync (the base) and merges three-way: what only one side changed is taken from it;
   counters (sessions, attempts, time, today's items) add up what each device did since the base; a review
-  schedule both changed keeps the later one; a set deleted on one device stays deleted unless the other
-  edited it; a setting both changed keeps this device's. The first sync of a device has no base, so nothing
-  is deleted and counters take the larger value instead of the sum.
+  schedule both changed keeps the one with more lapses, then the later one; a set deleted on one device stays
+  deleted unless the other edited it; a setting both changed keeps this device's. The first sync of a device has
+  no base, so nothing is deleted, counters take the larger value instead of the sum, and settings that differ
+  are taken from Drive.
 - **What is not synced.** A session or sentence test in progress, the support-note counter, the last set
   opened, and settings that belong to the device: text size, vibration, and the last tab of a screen.
 - **The hour limit.** A browser app gets an access token that lasts an hour and cannot renew it without a
-  server. Within the hour, reopening the app syncs by itself. After it, sync pauses and Home and Settings show
-  a *Reconnect* button: one tap, usually with no account chooser. Nothing done in the meantime is lost.
+  server. Within the hour, reopening the app syncs by itself. After it, sync pauses and Settings
+  shows a *Reconnect* button: one tap, usually with no account chooser. Home offers the same tap (*Sync now*) once
+  12 hours have passed without a sync. Nothing done in the meantime is lost.
 - **Local state.** `kk2.sync` (account, file id, base, last sync) and `kk2.gtoken` (the token and its expiry),
   both in `localStorage`, outside the `kakitori` key, so the stored schema is unchanged. *Reset progress*
   clears both, so a reset on one device switches sync off there instead of wiping the copy in Drive.
